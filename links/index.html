@@ -58,12 +58,16 @@
   .foot{text-align:center;color:var(--muted);font-size:12.5px;margin-top:22px}
   .foot a{color:var(--muted)}
   @media (max-width:360px){h1{font-size:23px}.ic{width:40px;height:40px;font-size:20px}.tx b{font-size:15.5px}}
-  a.l{padding:12px 14px;border-radius:999px;position:relative;justify-content:center}
-  a.l .ic{position:absolute;left:10px;width:40px;height:40px;border-radius:50%;font-size:20px}
-  a.l .tx{flex:none;text-align:center}
-  a.l .tx b{font-size:16.5px}
-  a.main{padding:16px 14px}
-  .links{gap:10px}
+  .links{gap:12px;background:#fbf3ea;border-radius:26px;padding:14px;box-shadow:0 14px 30px -22px rgba(43,33,27,.5)}
+  a.l,a.l.main,a.l.book,a.l.adv,a.l.lib,a.l.club{background:var(--card);color:var(--ink);border:2px solid var(--pink);border-radius:22px;padding:14px 14px 14px 12px;box-shadow:0 6px 0 -2px var(--blush)}
+  a.l:hover,a.l:focus-visible{background:#fff;border-color:var(--pink-d)}
+  a.l .ic,a.l.main .ic,a.l.book .ic,a.l.adv .ic{width:52px;height:52px;border-radius:50%;background:#fff;border:2px solid var(--pink);color:var(--pink);font-size:24px}
+  a.l .tx b{font-size:17px;font-weight:900;color:var(--ink)}
+  a.l .tx small,a.l.main .tx small,a.l.adv .tx small{color:var(--muted);font-size:13.5px}
+  a.l .ar{width:34px;height:34px;border-radius:50%;background:var(--pink);color:#fff;display:grid;place-items:center;font-size:17px}
+  a.l.main{background:var(--blush)}
+  a.l.adv{border-color:var(--pine)} a.l.adv .ic{border-color:var(--pine)} a.l.adv .ar{background:var(--pine);color:var(--gold)}
+  @media (max-width:360px){a.l .ic{width:44px;height:44px;font-size:20px}a.l .tx b{font-size:15.5px}}
 </style>
 </head>
 <body>
@@ -78,36 +82,43 @@
     <nav class="links">
     <a class="l main" href="https://t.me/+LJrEV_wAHwQzYzky" target="_blank" rel="noopener">
       <span class="ic"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M21.5 3.6 2.9 10.8c-1.3.5-1.2 1.2-.2 1.5l4.8 1.5 1.8 5.6c.2.6.4.8.9.8.4 0 .6-.2.9-.4l2.3-2.2 4.7 3.5c.9.5 1.5.2 1.7-.8l3.1-14.6c.3-1.3-.5-1.9-1.4-1.5ZM9.6 14.2l8.3-7.5c.4-.3-.1-.5-.6-.2L7.1 13.1"/></svg></span>
-      <span class="tx"><b>Telegram</b></span>
+      <span class="tx"><b>Мой Telegram-канал</b><small>английский каждый день · шпаргалки в закрепе</small></span>
+      <span class="ar" aria-hidden="true">↗</span>
       
     </a>
     <a class="l book" href="https://t.me/vulpiks?text=%D0%9F%D1%80%D0%B8%D0%B2%D0%B5%D1%82!%20%D0%A5%D0%BE%D1%87%D1%83%20%D0%B7%D0%B0%D0%BF%D0%B8%D1%81%D0%B0%D1%82%D1%8C%D1%81%D1%8F%20%D0%BD%D0%B0%20%D0%B7%D0%B0%D0%BD%D1%8F%D1%82%D0%B8%D1%8F" target="_blank" rel="noopener">
       <span class="ic">✍️</span>
-      <span class="tx"><b>Записаться на занятия</b></span>
+      <span class="tx"><b>Записаться на занятия</b><small>начнём с бесплатной встречи на 15–20 минут</small></span>
+      <span class="ar" aria-hidden="true">↗</span>
     </a>
     <a class="l club" href="../clubs/">
-      <span class="ic">🗣</span>
-      <span class="tx"><b>Хочу в разговорный клуб</b></span>
+      <span class="ic">💬</span>
+      <span class="tx"><b>Разговорный клуб</b><small>по выходным, A2–B2 · от 700 ₽</small></span>
+      <span class="ar" aria-hidden="true">↗</span>
     </a>
     <a class="l club" href="../girlies/">
       <span class="ic">💅</span>
-      <span class="tx"><b>Клуб Girlies Only</b></span>
+      <span class="tx"><b>Клуб Girlies Only</b><small>разговорный клуб только для девушек</small></span>
+      <span class="ar" aria-hidden="true">↗</span>
     </a>
     <div class="adv-wrap" id="adv" hidden>
     <a class="l adv" href="https://vulpiks.ru/advent/" target="_blank" rel="noopener">
       <span class="ic">🎁</span>
-      <span class="tx"><b>Advent-календарь</b></span>
+      <span class="tx"><b>Advent-календарь</b><small>английский на каждый день декабря</small></span>
+      <span class="ar" aria-hidden="true">↗</span>
       
     </a>
     </div>
     <a class="l lib" href="../library/">
       <span class="ic">📚</span>
-      <span class="tx"><b>Бесплатная библиотека</b></span>
+      <span class="tx"><b>Бесплатная библиотека</b><small>сериалы, youtube и подкасты по уровням</small></span>
+      <span class="ar" aria-hidden="true">↗</span>
       
     </a>
     <a class="l" href="../">
       <span class="ic">👋</span>
-      <span class="tx"><b>Обо мне и форматы занятий</b></span>
+      <span class="tx"><b>Обо мне и форматы</b><small>индивидуально, в паре, в группе · цены</small></span>
+      <span class="ar" aria-hidden="true">↗</span>
     </a>
   </nav>
 
