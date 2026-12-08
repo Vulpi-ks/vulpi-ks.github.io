@@ -1,0 +1,591 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Регулярные платежи</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm personal money tool, warm, no clutter
+   IDEA: a pink household ledger — totals on top, one card per billing period
+   PICTURE: the lists themselves, with the next charge lifted out
+   COLOUR and TYPE: rose header #fde4e8, deep berry accent #b0154a, Onest
+   LAYOUT: one column up to 780px, summary tiles, three sections, add form */
+:root{color-scheme:light dark;
+--bg:light-dark(#fff7f8,#1a1114);--card:light-dark(#ffffff,#24181c);--ink:light-dark(#2a1a1f,#f6e9ec);
+--muted:light-dark(#7d6168,#bfa3aa);--line:light-dark(#f2d9de,#3a2a2f);--head:light-dark(#fde4e8,#3b2229);
+--acc:light-dark(#b0154a,#ff7aa6);--soft:light-dark(#fff0f3,#2e1d22)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Onest,system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:780px;margin:0 auto;padding:clamp(20px,4vw,48px) max(4vw,14px)}
+h1{font-size:clamp(28px,5vw,40px);line-height:1.05;margin:0 0 18px;font-weight:700;text-wrap:balance}
+h2{font-size:20px;margin:28px 0 10px;font-weight:700;display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap}
+h2 small{font-size:14px;font-weight:400;color:var(--muted)}
+.sum{display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:10px}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.tile b{display:block;font-size:clamp(22px,4vw,28px);line-height:1.15;font-weight:700;white-space:nowrap}
+.tile span{font-size:13px;color:var(--muted);display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tile.main{background:var(--acc);border-color:var(--acc);color:#fff}.tile.main span{color:#ffe3ec}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+table{width:100%;border-collapse:collapse}
+th{background:var(--head);text-align:left;font-weight:500;font-size:14px;padding:12px 14px}
+td{border-top:1px solid var(--line);padding:4px 8px;vertical-align:middle}
+th.n,td.n{text-align:right}
+tr.next td{background:var(--soft)}
+tr.off td{opacity:.5}tr.off td.c-act{opacity:1}
+td input{width:100%;font:inherit;color:inherit;background:transparent;border:1px solid transparent;border-radius:8px;padding:9px 6px;min-height:44px}
+td input:hover{border-color:var(--line)}td input:focus{outline:none;border-color:var(--acc);background:var(--card)}
+td.n input{text-align:right}
+.when{font-size:14px;white-space:nowrap;padding-inline:6px}.when small{display:block;color:var(--muted);font-size:13px}
+.when.soon small{color:var(--acc);font-weight:500}
+.c-act{white-space:nowrap;width:1%}
+.ib{width:40px;height:40px;border:0;border-radius:10px;background:transparent;color:var(--muted);font-size:18px;cursor:pointer;vertical-align:middle}
+.ib:hover,.ib:focus-visible{background:var(--soft);color:var(--acc);outline:none}
+tfoot td{font-weight:700;padding:14px;background:var(--head)}
+form{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1.2fr) minmax(0,1.3fr) minmax(0,1fr) auto;gap:8px;margin-top:28px;padding:14px;background:var(--card);border:1px solid var(--line);border-radius:14px}
+form input,form select{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-height:44px;width:100%}
+form input:focus,form select:focus{outline:2px solid var(--acc);outline-offset:-1px}
+button.add{font:inherit;font-weight:500;background:var(--acc);color:#fff;border:0;border-radius:10px;padding:0 18px;min-height:44px;cursor:pointer}
+.tag{font:inherit;font-size:12px;border:0;border-radius:999px;padding:2px 9px;margin:0 6px 4px;cursor:pointer;background:var(--soft);color:var(--muted);min-height:24px}
+.tag.w{background:light-dark(#e4ecfb,#1f2b44);color:light-dark(#2850a8,#9db8f2)}
+.tag:focus-visible{outline:2px solid var(--acc)}
+.yr{display:block;font-size:12px;color:var(--muted);text-align:right;padding-inline:7px;margin-top:-6px;white-space:nowrap}
+.chk{width:22px;height:22px;accent-color:var(--acc);cursor:pointer;vertical-align:middle;margin:0 9px}
+tr.paid td.c-name input,tr.paid td.c-sum input{text-decoration:line-through;text-decoration-color:var(--muted)}
+tr.paid .when small{color:#2e8b57;font-weight:500}
+.split{margin-top:10px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.split .row{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:14px}
+.split .row b{font-size:17px;white-space:nowrap}
+.bar{display:flex;height:10px;border-radius:6px;overflow:hidden;background:var(--soft);margin:10px 0 2px}
+.bar i{display:block;height:100%}.bar .bw{background:light-dark(#3d6fd6,#7aa0f0)}.bar .bp{background:var(--acc)}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px}
+.loan{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
+.lgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px 18px}
+.lgrid label{font-size:13px;color:var(--muted);display:block}
+.lgrid input{width:100%;font:inherit;font-size:18px;font-weight:700;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px 10px;min-height:44px;margin-top:4px}
+.lgrid input:focus{outline:2px solid var(--acc);outline-offset:-1px}
+.lgrid small{font-size:12px;color:var(--muted)}
+.lout{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:16px}
+.lout div{background:var(--soft);border-radius:12px;padding:12px 14px}
+.lout span{font-size:13px;color:var(--muted);display:block}.lout b{font-size:20px;white-space:nowrap}
+.prog{height:12px;border-radius:7px;background:var(--soft);overflow:hidden;margin:16px 0 4px}.prog i{display:block;height:100%;background:#2e8b57;border-radius:7px}
+.pl{display:flex;justify-content:space-between;font-size:13px;color:var(--muted);gap:10px;flex-wrap:wrap}
+.what{margin-top:18px;border-top:1px solid var(--line);padding-top:14px}
+.what .pl b{color:var(--ink);font-size:15px}
+input[type=range]{width:100%;accent-color:var(--acc);height:32px;margin:6px 0}
+#wRes{font-size:15px;margin-top:4px}#wRes b{color:#2e8b57}
+.lnote{font-size:12px;color:var(--muted);margin:12px 0 0}
+.top{display:flex;justify-content:space-between;align-items:baseline;gap:8px 16px;flex-wrap:wrap;margin-bottom:18px}.top h1{margin:0}
+.topr{font-size:13px;color:var(--muted)}.topr a{color:var(--acc)}#saveState.bad{color:var(--acc);font-weight:500}
+.note{font-size:13px;color:var(--muted);margin-top:14px}
+.empty{padding:22px;text-align:center;color:var(--muted)}
+@media(max-width:600px){
+ .sum{grid-template-columns:1fr 1fr}.tile.main{grid-column:1/-1}
+ thead{display:none}tbody tr{display:grid;grid-template-columns:minmax(0,1fr) 110px;grid-template-areas:"name sum" "day when" "act act";border-top:1px solid var(--line);padding:6px 4px}
+ tbody td{border:0;padding:2px}
+ td.c-name{grid-area:name}td.c-sum{grid-area:sum}td.c-day{grid-area:day}td.c-when{grid-area:when;text-align:right}td.c-act{grid-area:act;text-align:right;width:auto}
+ td.c-day input{font-size:14px;color:var(--muted)}
+ form{grid-template-columns:1fr 1fr}form .f-name,form .add{grid-column:1/-1}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+<div class="top"><h1>Регулярные платежи</h1><span class="topr"><span id="saveState" aria-live="polite">Сохранено</span> · <a href="#" id="ptSync">Синхронизация</a> · <a href="#" id="ptPw">Пароль</a> · <a href="#" id="ptOut">Выйти</a></span></div>
+<div class="sum">
+ <div class="tile main"><span>Ежемесячные</span><b id="tMonth">—</b></div>
+ <div class="tile"><span id="nextLabel">Ближайшее списание</span><b id="tNext">—</b></div>
+ <div class="tile"><span id="leftLabel">Осталось оплатить в этом месяце</span><b id="tLeft">—</b></div>
+ <div class="tile"><span>Всего за год</span><b id="tYear">—</b></div>
+</div>
+<div class="split">
+ <div class="row"><span>В среднем в месяц, со всеми подписками</span><b id="tAvg">—</b></div>
+ <div class="bar" aria-hidden="true"><i class="bw" id="barW"></i><i class="bp" id="barP"></i></div>
+ <div class="row"><span><i class="dot" style="background:light-dark(#3d6fd6,#7aa0f0)"></i>Работа <b id="tWork">—</b></span><span><i class="dot" style="background:var(--acc)"></i>Личное <b id="tPers">—</b></span></div>
+</div>
+<h2>Кредит · СберКарта</h2>
+<div class="loan">
+ <div class="lgrid">
+  <div><label for="lDebt">Вся задолженность, ₽</label><input id="lDebt" type="number" min="0" step="any" inputmode="decimal"><small id="lAsOf"></small></div>
+  <div><label for="lPay">Плачу в месяц, ₽</label><input id="lPay" type="number" min="0" step="any" inputmode="decimal"><small>17-го числа</small></div>
+  <div><label for="lRate">Ставка, % годовых</label><input id="lRate" type="number" min="0" step="any" inputmode="decimal"></div>
+ </div>
+ <div class="prog" aria-hidden="true"><i id="lBar"></i></div>
+ <div class="pl"><span id="lPaidTxt"></span><span id="lStartTxt"></span></div>
+ <div class="lout">
+  <div><span>Закрою кредит</span><b id="lEnd">—</b></div>
+  <div><span>Осталось платежей</span><b id="lN">—</b></div>
+  <div><span>Переплата по процентам</span><b id="lInt">—</b></div>
+  <div><span>Проценты до ближайшего платежа</span><b id="lMon">—</b></div>
+ </div>
+ <div class="what">
+  <div class="pl"><span>А если платить больше?</span><b id="wPay"></b></div>
+  <input id="wRange" type="range" min="20000" max="60000" step="1000" aria-label="Сколько платить в месяц">
+  <div id="wRes"></div>
+ </div>
+ <p class="lnote">Расчёт примерный: проценты на весь долг каждый день, без новых трат с карты. Раз в месяц впишите сюда задолженность из приложения банка — дата пересчитается.</p>
+</div>
+<div id="sections"></div>
+<form id="addForm" autocomplete="off">
+ <input class="f-name" id="fName" placeholder="Сервис" required>
+ <select id="fPer" aria-label="Как часто"><option value="m">Каждый месяц</option><option value="h">Раз в полгода</option><option value="y">Раз в год</option></select>
+ <input id="fDay" type="number" min="1" max="31" placeholder="День (1–31)" aria-label="День списания">
+ <input id="fSum" type="number" min="0" step="any" placeholder="Сумма, ₽" required>
+ <button class="add" type="submit">Добавить</button>
+</form>
+<p class="note" id="note">Нажмите на название, дату или сумму, чтобы изменить. Галочка — «уже списалось в этом месяце», сама снимется с началом нового. Метка под названием переключает «работа / личное». ⏸ — отключить платёж: он останется в списке, но не попадёт в итоги.</p>
+</div>
+<script id="loan" type="application/json">{}</script>
+<script id="data" type="application/json">[]</script>
+<script id="rev" type="application/json">0</script>
+<script type="text/plain" id="appjs">
+{
+let items=[];
+try{items=JSON.parse(document.getElementById('data').textContent)||[]}catch(e){items=[]}
+items.forEach(i=>{if(!i.p)i.p='m'});
+const PER={m:{title:'Ежемесячные',col:'День',k:12,step:1},h:{title:'Полугодовые',col:'Дата',k:2,step:6},y:{title:'Ежегодные',col:'Дата',k:1,step:12}};
+const MONTHS=['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'];
+const money=n=>new Intl.NumberFormat('ru-RU',{maximumFractionDigits:2}).format(n)+' ₽';
+const today=new Date();today.setHours(0,0,0,0);
+const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const parse=s=>{const [y,m,d]=String(s).split('-').map(Number);return new Date(y,(m||1)-1,d||1)};
+const addM=(d,n,day)=>{const y=d.getFullYear(),m=d.getMonth()+n;return new Date(y,m,Math.min(day,new Date(y,m+1,0).getDate()))};
+function nextDate(it){
+  if(it.p==='m'){let d=addM(today,0,it.day);if(d<today)d=addM(today,1,it.day);return d}
+  const base=parse(it.date),day=base.getDate();let d=base,i=0;
+  if(it.off)return d;
+  while(d<today&&i<400){i++;d=addM(base,PER[it.p].step*i,day)}
+  return d;
+}
+const daysTo=d=>Math.round((d-today)/864e5);
+const plural=(n,a,b,c)=>n%10===1&&n%100!==11?a:[2,3,4].includes(n%10)&&![12,13,14].includes(n%100)?b:c;
+const inWord=n=>n<0?'в прошлом':n===0?'сегодня':n===1?'завтра':'через '+n+' '+plural(n,'день','дня','дней');
+const fmt=d=>d.getDate()+' '+MONTHS[d.getMonth()]+(d.getFullYear()!==today.getFullYear()?' '+d.getFullYear():'');
+const MKEY=today.getFullYear()+'-'+String(today.getMonth()+1).padStart(2,'0');
+const mStart=new Date(today.getFullYear(),today.getMonth(),1),mEnd=new Date(today.getFullYear(),today.getMonth()+1,0);
+const MONTHS_IN=['январе','феврале','марте','апреле','мае','июне','июле','августе','сентябре','октябре','ноябре','декабре'];
+function occThisMonth(it){
+  if(it.off)return null;
+  if(it.p==='m')return addM(today,0,it.day);
+  const base=parse(it.date),day=base.getDate();
+  for(let i=0;i<400;i++){const d=addM(base,PER[it.p].step*i,day);if(d>mEnd)return null;if(d>=mStart)return d}
+  return null;
+}
+const isPaid=it=>it.paid===MKEY;
+const toRu=s=>{const m=/^(\d{4})-(\d\d)-(\d\d)$/.exec(s||'');return m?m[3]+'.'+m[2]+'.'+m[1]:''};
+function fromRu(s){
+  const m=/^\s*(\d{1,2})[.\/\-\s](\d{1,2})[.\/\-\s](\d{2}|\d{4})\s*$/.exec(s||'');if(!m)return null;
+  let d=+m[1],mo=+m[2],y=+m[3];if(y<100)y+=2000;
+  const dt=new Date(y,mo-1,d);if(dt.getFullYear()!==y||dt.getMonth()!==mo-1||dt.getDate()!==d)return null;
+  return y+'-'+String(mo).padStart(2,'0')+'-'+String(d).padStart(2,'0');
+}
+
+let rev=0;try{rev=+JSON.parse(document.getElementById('rev').textContent)||0}catch(e){}
+const st=document.getElementById('saveState');
+function setState(t,bad){st.textContent=t;st.classList.toggle('bad',!!bad)}
+let timer=null,busy=false,again=false;
+function save(){
+  clearTimeout(timer);setState('Сохраняю…');
+  timer=setTimeout(send,700);
+}
+async function send(){
+  if(busy){again=true;return}
+  busy=true;
+  try{
+    const r=await window.PT.save({items,loan});
+    if(r==='conflict'){setState('Изменено на другом устройстве — обновляю…',true);setTimeout(()=>location.reload(),1500);return}
+    setState(r==='local'?'Сохранено на этом устройстве':'Сохранено',r==='local');
+  }catch(e){console.error(e);setState('Не сохранилось — проверьте интернет, попробую ещё раз',true);setTimeout(save,5000)}
+  finally{busy=false;if(again){again=false;send()}}
+}
+const commit=()=>{render();save()};
+
+function el(tag,cls,text){const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e}
+function cell(cls,child){const td=el('td',cls);if(child)td.append(child);return td}
+function input(type,val,onCommit,attrs){
+  const i=document.createElement('input');i.type=type;i.value=val;
+  for(const k in attrs||{})i.setAttribute(k,attrs[k]);
+  i.addEventListener('change',()=>onCommit(i.value));
+  i.addEventListener('keydown',e=>{if(e.key==='Enter')i.blur()});
+  return i;
+}
+function btn(txt,label,fn){const b=el('button','ib',txt);b.type='button';b.title=label;b.setAttribute('aria-label',label);b.onclick=fn;return b}
+
+const box=document.getElementById('sections');
+function render(){
+  const all=items.map((it,idx)=>({...it,idx,d:nextDate(it)}));
+  const active=all.filter(i=>!i.off);
+  box.replaceChildren();
+  const firstActive=active.slice().sort((a,b)=>a.d-b.d)[0];
+  for(const p of ['m','h','y']){
+    const list=all.filter(i=>i.p===p).sort((a,b)=>(a.off-b.off)||(a.d-b.d));
+    const tot=list.filter(i=>!i.off).reduce((s,i)=>s+(+i.sum||0),0);
+    const h=el('h2',null,PER[p].title);
+    if(p!=='m'&&tot)h.append(el('small',null,'≈ '+money(Math.round(tot*PER[p].k/12))+' в месяц'));
+    const card=el('div','card'),t=el('table');
+    t.innerHTML='<thead><tr><th>Сервис</th><th></th><th>Следующее</th><th class="n">Сколько</th><th></th></tr></thead>';
+    t.querySelector('th:nth-child(2)').textContent=PER[p].col;
+    const tb=el('tbody');
+    if(!list.length){const tr=el('tr'),td=cell('empty');td.colSpan=5;td.textContent='Пока пусто — добавьте платёж формой внизу';tr.append(td);tb.append(tr)}
+    for(const it of list){
+      const occ=occThisMonth(it),paid=occ&&isPaid(it);
+      const tr=el('tr',(it.off?'off':'')+(paid?' paid':'')+(firstActive&&it.idx===firstActive.idx?' next':''));
+      const n=daysTo(it.d);
+      const showD=paid?occ:it.d;
+      const when=el('div','when'+(!it.off&&!paid&&n<=3?' soon':''),fmt(showD));
+      when.append(el('small',null,it.off?'отключена':paid?'оплачено ✓':inWord(n)));
+      const dayIn=p==='m'
+        ?input('number',it.day,v=>{const d=Math.round(+v);if(d>=1&&d<=31)items[it.idx].day=d;commit()},{min:1,max:31,'aria-label':'День списания'})
+        :input('text',toRu(it.date),v=>{const x=fromRu(v);if(x)items[it.idx].date=x;commit()},{'aria-label':'Дата списания','placeholder':'дд.мм.гггг','inputmode':'numeric'});
+      const nameTd=cell('c-name',input('text',it.name,v=>{v=v.trim();if(v)items[it.idx].name=v;commit()},{'aria-label':'Сервис'}));
+      const tag=el('button','tag'+(it.w?' w':''),it.w?'работа':'личное');tag.type='button';
+      tag.setAttribute('aria-label','Переключить работа или личное: '+it.name);
+      tag.onclick=()=>{if(items[it.idx].w)delete items[it.idx].w;else items[it.idx].w=true;commit()};
+      nameTd.append(tag);
+      const sumTd=cell('n c-sum',input('number',it.sum,v=>{const s=+v;if(v!==''&&s>=0)items[it.idx].sum=s;commit()},{min:0,step:'any','aria-label':'Сумма'}));
+      if(p!=='y')sumTd.append(el('span','yr',money((+it.sum||0)*PER[p].k)+' в год'));
+      tr.append(cell('',null),cell('c-day',dayIn),cell('c-when',when),sumTd,cell('c-act',null));
+      tr.firstChild.replaceWith(nameTd);
+      if(occ){
+        const c=document.createElement('input');c.type='checkbox';c.className='chk';c.checked=!!paid;
+        c.title='Списалось в этом месяце';c.setAttribute('aria-label','Оплачено в этом месяце: '+it.name);
+        c.onchange=()=>{if(c.checked)items[it.idx].paid=MKEY;else delete items[it.idx].paid;commit()};
+        tr.lastChild.append(c);
+      }
+      tr.lastChild.append(
+        btn(it.off?'▶':'⏸',it.off?'Включить '+it.name:'Отключить '+it.name,()=>{if(items[it.idx].off)delete items[it.idx].off;else items[it.idx].off=true;commit()}),
+        btn('×','Удалить '+it.name,()=>{items.splice(it.idx,1);commit()}));
+      tb.append(tr);
+    }
+    const tf=el('tfoot'),fr=el('tr'),l=el('td',null,'Итого');l.colSpan=3;
+    fr.append(l,el('td','n',money(tot)),el('td'));tf.append(fr);
+    t.append(tb,tf);card.append(t);box.append(h,card);
+  }
+  const sumOf=a=>a.reduce((s,i)=>s+(+i.sum||0),0);
+  document.getElementById('tMonth').textContent=money(sumOf(active.filter(i=>i.p==='m')));
+  document.getElementById('tYear').textContent=money(active.reduce((s,i)=>s+(+i.sum||0)*PER[i.p].k,0));
+  const due=active.filter(i=>occThisMonth(i));
+  const unpaid=due.filter(i=>!isPaid(i));
+  document.getElementById('tLeft').textContent=money(sumOf(unpaid));
+  document.getElementById('leftLabel').textContent='Осталось оплатить в '+MONTHS_IN[today.getMonth()]+' · '+(due.length-unpaid.length)+' из '+due.length;
+  const avg=i=>(+i.sum||0)*PER[i.p].k/12;
+  const w=active.filter(i=>i.w).reduce((s,i)=>s+avg(i),0),pr=active.filter(i=>!i.w).reduce((s,i)=>s+avg(i),0);
+  const r=x=>Math.round(x);
+  document.getElementById('tAvg').textContent=money(r(w+pr));
+  document.getElementById('tWork').textContent=money(r(w));
+  document.getElementById('tPers').textContent=money(r(pr));
+  const tot=w+pr||1;
+  document.getElementById('barW').style.width=(w/tot*100)+'%';
+  document.getElementById('barP').style.width=(pr/tot*100)+'%';
+  document.getElementById('tNext').textContent=firstActive?money(firstActive.sum):'—';
+  document.getElementById('nextLabel').textContent=firstActive?firstActive.name+', '+inWord(daysTo(firstActive.d)):'Ближайшее списание';
+}
+const fPer=document.getElementById('fPer'),fDay=document.getElementById('fDay'),fName=document.getElementById('fName'),fSum=document.getElementById('fSum');
+fPer.addEventListener('change',()=>{
+  const m=fPer.value==='m';fDay.value='';
+  if(m){fDay.removeAttribute('inputmode');fDay.type='number';fDay.min=1;fDay.max=31;fDay.placeholder='День (1–31)';fDay.setAttribute('aria-label','День списания')}
+  else{fDay.type='text';fDay.removeAttribute('min');fDay.removeAttribute('max');fDay.placeholder='дд.мм.гггг';fDay.setAttribute('inputmode','numeric');fDay.setAttribute('aria-label','Дата следующего списания')}
+});
+document.getElementById('addForm').addEventListener('submit',e=>{
+  e.preventDefault();
+  const name=fName.value.trim(),sum=+fSum.value,p=fPer.value;
+  if(!name||fSum.value===''||!(sum>=0))return;
+  const it={name,p,sum};
+  if(p==='m'){const d=Math.round(+fDay.value);if(!(d>=1&&d<=31)){fDay.focus();return}it.day=d}
+  else{const x=fromRu(fDay.value);if(!x){fDay.focus();return}it.date=x}
+  items.push(it);fName.value='';fDay.value='';fSum.value='';fName.focus();
+  commit();
+});
+let loan={};
+try{loan=JSON.parse(document.getElementById('loan').textContent)||{}}catch(e){loan={}}
+const MSHORT=['январь','февраль','март','апрель','май','июнь','июль','август','сентябрь','октябрь','ноябрь','декабрь'];
+function simulate(debt,pay,rate,day,from){
+  let P=debt,d=from,n=0,intr=0,first=null,last=null;
+  let nd=addM(from,0,day);if(nd<=from)nd=addM(from,1,day);
+  while(P>0.005&&n<600){
+    const i=P*rate/100*Math.round((nd-d)/864e5)/365;
+    if(first===null)first=i;
+    if(n>0&&pay<=i)return {never:true,first};
+    intr+=i;P+=i;const p=Math.min(pay,P);P-=p;n++;last=nd;d=nd;nd=addM(nd,1,day);
+  }
+  return {n,last,intr,first};
+}
+const lDebt=document.getElementById('lDebt'),lPay=document.getElementById('lPay'),lRate=document.getElementById('lRate'),wRange=document.getElementById('wRange');
+function renderLoan(){
+  if(document.activeElement!==lDebt)lDebt.value=loan.debt;
+  if(document.activeElement!==lPay)lPay.value=loan.pay;
+  if(document.activeElement!==lRate)lRate.value=loan.rate;
+  document.getElementById('lAsOf').textContent='обновлено '+toRu(loan.asOf);
+  const from=parse(loan.asOf),r=simulate(+loan.debt||0,+loan.pay||0,+loan.rate||0,loan.day||17,from);
+  const paidPart=loan.start>0?Math.max(0,Math.min(1,(loan.start-loan.debt)/loan.start)):0;
+  document.getElementById('lBar').style.width=(paidPart*100)+'%';
+  document.getElementById('lPaidTxt').textContent='Выплачено '+Math.round(paidPart*100)+'% · '+money(Math.round(Math.max(0,loan.start-loan.debt)));
+  document.getElementById('lStartTxt').textContent='с '+toRu(loan.startDate)+' было '+money(Math.round(loan.start));
+  const fmtM=d=>MSHORT[d.getMonth()]+' '+d.getFullYear();
+  if(!(loan.debt>0)){['lEnd','lN','lInt','lMon'].forEach(id=>document.getElementById(id).textContent='—');document.getElementById('lEnd').textContent='закрыт 🎉'}
+  else if(r.never){document.getElementById('lEnd').textContent='никогда';document.getElementById('lN').textContent='—';document.getElementById('lInt').textContent='—';document.getElementById('lMon').textContent=money(Math.round(r.first))}
+  else{
+    document.getElementById('lEnd').textContent=fmtM(r.last);
+    document.getElementById('lN').textContent=r.n;
+    document.getElementById('lInt').textContent='≈ '+money(Math.round(r.intr/1000)*1000);
+    document.getElementById('lMon').textContent='≈ '+money(Math.round(r.first));
+  }
+  const base=+loan.pay||0;
+  wRange.min=Math.max(1000,Math.round(base/1000)*1000);wRange.max=Math.max(60000,base*3);
+  if(+wRange.value<+wRange.min||!wRange.dataset.touched)wRange.value=Math.min(+wRange.max,+wRange.min+5000);
+  const alt=+wRange.value;document.getElementById('wPay').textContent=money(alt)+' в месяц';
+  const a=simulate(+loan.debt||0,alt,+loan.rate||0,loan.day||17,from),wr=document.getElementById('wRes');
+  wr.replaceChildren();
+  if(loan.debt>0&&!a.never&&!r.never){
+    wr.append('Закроете в '+MONTHS_IN[a.last.getMonth()]+' '+a.last.getFullYear()+' — на ');
+    const diff=r.n-a.n;wr.append(el('b',null,diff+' '+plural(diff,'месяц','месяца','месяцев')+' раньше'));
+    wr.append(', сэкономите ');wr.append(el('b',null,'≈ '+money(Math.round((r.intr-a.intr)/1000)*1000)));wr.append(' на процентах.');
+  }
+}
+function loanCommit(){renderLoan();save()}
+lDebt.addEventListener('change',()=>{const v=+lDebt.value;if(lDebt.value!==''&&v>=0){loan.debt=v;loan.asOf=iso(today)}loanCommit()});
+lPay.addEventListener('change',()=>{const v=+lPay.value;if(lPay.value!==''&&v>=0)loan.pay=v;loanCommit()});
+lRate.addEventListener('change',()=>{const v=+lRate.value;if(lRate.value!==''&&v>=0)loan.rate=v;loanCommit()});
+wRange.addEventListener('input',()=>{wRange.dataset.touched='1';renderLoan()});
+renderLoan();
+render();
+}
+</script>
+<style>
+body.locked .wrap{display:none}
+.ptl{position:fixed;inset:0;display:none;place-items:center;background:var(--bg);padding:16px;z-index:50;overflow:auto}
+body.locked .ptl.on,.ptl.on.modal{display:grid}
+.ptl.modal{background:rgba(0,0,0,.35)}
+.ptl form{display:block;width:100%;max-width:380px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:24px;color:var(--ink)}
+.ptl h2{font-size:24px;line-height:1.15;margin:0 0 6px}
+.ptl p{margin:0 0 14px;color:var(--muted);font-size:14px}
+.ptl label{display:block;font-size:13px;color:var(--muted);margin:12px 0 4px}
+.ptl input:not([type=checkbox]){width:100%;font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-height:44px}
+.ptl .chk{display:flex;gap:8px;align-items:center;margin-top:12px;font-size:14px;color:var(--muted)}
+.ptl button{width:100%;margin-top:18px;font:inherit;font-weight:500;background:var(--acc);color:#fff;border:0;border-radius:10px;min-height:46px;cursor:pointer}
+.ptl button.ghost{background:transparent;color:var(--muted);border:1px solid var(--line);margin-top:8px}
+.ptl .err{color:var(--acc);font-weight:500;margin-top:12px;font-size:14px;min-height:1em}
+.ptl ol{margin:0 0 6px;padding-left:18px;font-size:13px;color:var(--muted)}
+.ptl a{color:var(--acc)}
+.ptban{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin:0 0 14px;font-size:14px}
+.ptban a{color:var(--acc)}
+</style>
+
+<div class="ptl" id="ptLogin"><form autocomplete="on">
+<h2>Регулярные платежи</h2>
+<p>Введите пароль.</p>
+<label for="ptPass">Пароль</label><input id="ptPass" type="password" required autocomplete="current-password">
+<label class="chk"><input type="checkbox" id="ptRemember" checked> запомнить это устройство</label>
+<button type="submit">Войти</button>
+<div class="err" id="ptLoginErr"></div>
+</form></div>
+
+<div class="ptl" id="ptFirst"><form autocomplete="off">
+<h2>Первый вход</h2>
+<p>Введите код первого входа из файла setup-code.txt и придумайте пароль. Код сработает один раз.</p>
+<label for="ptCode">Код первого входа</label><input id="ptCode" required autocomplete="off">
+<label for="ptNew1">Новый пароль (от 10 символов)</label><input id="ptNew1" type="password" minlength="10" required autocomplete="new-password">
+<label for="ptNew2">Ещё раз</label><input id="ptNew2" type="password" minlength="10" required autocomplete="new-password">
+<label for="ptTok1">Ключ синхронизации GitHub</label><input id="ptTok1" type="password" autocomplete="off" placeholder="github_pat_…">
+<ol>
+<li>Открой <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">github.com → новый fine-grained token</a></li>
+<li>Repository access: Only select repositories → vulpi-ks.github.io</li>
+<li>Permissions → Contents: Read and write. Срок – год</li>
+</ol>
+<p>Без ключа изменения сохранятся только на этом устройстве. Ключ хранится в зашифрованном файле вместе с данными.</p>
+<button type="submit">Сохранить и войти</button>
+<div class="err" id="ptFirstErr"></div>
+</form></div>
+
+<div class="ptl modal" id="ptSyncBox"><form autocomplete="off">
+<h2>Синхронизация</h2>
+<p id="ptSyncState"></p>
+<label for="ptTok2">Ключ GitHub (fine-grained token)</label><input id="ptTok2" type="password" autocomplete="off" placeholder="github_pat_…">
+<ol>
+<li><a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">Создать токен</a>: только репозиторий vulpi-ks.github.io</li>
+<li>Permissions → Contents: Read and write</li>
+</ol>
+<button type="submit">Сохранить ключ</button>
+<button type="button" class="ghost" data-close>Закрыть</button>
+<div class="err" id="ptSyncErr"></div>
+</form></div>
+
+<div class="ptl modal" id="ptPwBox"><form autocomplete="off">
+<h2>Сменить пароль</h2>
+<label for="ptP1">Новый пароль (от 10 символов)</label><input id="ptP1" type="password" minlength="10" required autocomplete="new-password">
+<label for="ptP2">Ещё раз</label><input id="ptP2" type="password" minlength="10" required autocomplete="new-password">
+<button type="submit">Сменить</button>
+<button type="button" class="ghost" data-close>Закрыть</button>
+<div class="err" id="ptPwErr"></div>
+</form></div>
+
+<script>
+(function(){
+const OWNER='Vulpi-ks',REPO='vulpi-ks.github.io',PATH='t-20cf7d20be/data.json',ITER=600000;
+const API=`https://api.github.com/repos/${OWNER}/${REPO}/contents/${PATH}`;
+const LS='pt_'+PATH;
+const enc=new TextEncoder(),dec=new TextDecoder();
+const b64=u=>{let s='';const a=new Uint8Array(u);for(let i=0;i<a.length;i+=0x8000)s+=String.fromCharCode.apply(null,a.subarray(i,i+0x8000));return btoa(s)};
+const unb64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
+const $=id=>document.getElementById(id);
+
+async function derive(pw,salt,iter){
+  const base=await crypto.subtle.importKey('raw',enc.encode(pw),'PBKDF2',false,['deriveKey']);
+  return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:iter,hash:'SHA-256'},base,{name:'AES-GCM',length:256},true,['encrypt','decrypt']);
+}
+async function decryptBlob(blob,key){
+  const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:unb64(blob.iv)},key,unb64(blob.ct));
+  return JSON.parse(dec.decode(pt));
+}
+async function encryptBlob(obj,key,salt,iter){
+  const iv=crypto.getRandomValues(new Uint8Array(12));
+  const ct=await crypto.subtle.encrypt({name:'AES-GCM',iv},key,enc.encode(JSON.stringify(obj)));
+  return {v:1,iter,salt:b64(salt),iv:b64(iv),ct:b64(ct)};
+}
+
+let S={key:null,salt:null,iter:ITER,data:null,sha:null};
+
+async function fetchRemote(token){
+  const h={'Accept':'application/vnd.github+json'};if(token)h.Authorization='Bearer '+token;
+  const r=await fetch(API+'?ref=main&t='+Date.now(),{headers:h,cache:'no-store'});
+  if(!r.ok)throw new Error('remote '+r.status);
+  const j=await r.json();
+  const txt=dec.decode(unb64(j.content.replace(/\n/g,'')));
+  return {blob:JSON.parse(txt),sha:j.sha};
+}
+async function fetchStatic(){
+  const r=await fetch('data.json?t='+Date.now(),{cache:'no-store'});
+  if(!r.ok)throw new Error('static '+r.status);
+  return {blob:await r.json(),sha:null};
+}
+async function loadBlob(){
+  const l=store.get(LS+'_blob');const local=l?{blob:JSON.parse(l),sha:store.get(LS+'_sha')}:null;
+  let got=null;
+  try{got=await fetchRemote()}catch(e){try{got=await fetchStatic()}catch(e2){}}
+  if(got&&got.blob.setup&&local&&!local.blob.setup)return local;
+  if(got)return got;
+  if(local)return local;
+  throw new Error('нет данных');
+}
+
+function startApp(){
+  $('data').textContent=JSON.stringify(S.data.items||[]);
+  $('loan').textContent=JSON.stringify(S.data.loan||{});
+  $('rev').textContent=String(S.data.rev||0);
+  document.body.classList.remove('locked');
+  document.querySelectorAll('.ptl').forEach(x=>x.classList.remove('on'));
+  const s=document.createElement('script');s.textContent=$('appjs').textContent;document.body.appendChild(s);
+  const wrap=document.querySelector('.wrap');
+  if(!S.data.gh||!S.data.gh.token){
+    const b=document.createElement('div');b.className='ptban';
+    b.innerHTML='Синхронизация не подключена: изменения сохраняются только на этом устройстве. <a href="#" id="ptBanLink">Подключить</a>';
+    wrap.insertBefore(b,wrap.children[1]);
+    $('ptBanLink').onclick=e=>{e.preventDefault();openSync()};
+  }
+  $('ptSync').onclick=e=>{e.preventDefault();openSync()};
+  $('ptPw').onclick=e=>{e.preventDefault();$('ptPwBox').classList.add('on')};
+  $('ptOut').onclick=e=>{e.preventDefault();store.del(LS+'_key');store.del(LS+'_ksalt');location.reload()};
+}
+function openSync(){
+  $('ptSyncState').textContent=S.data.gh&&S.data.gh.token?'Синхронизация подключена: изменения видны на всех устройствах. Можно заменить ключ, например когда истечёт срок.':'Вставь ключ GitHub, чтобы изменения сохранялись на сайте и были видны на всех устройствах.';
+  $('ptSyncBox').classList.add('on');
+}
+document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>b.closest('.ptl').classList.remove('on'));
+
+async function writeRemote(blob){
+  const tok=S.data.gh&&S.data.gh.token;
+  store.set(LS+'_blob',JSON.stringify(blob));
+  if(!tok)return 'local';
+  let sha=S.sha;
+  if(!sha){try{sha=(await fetchRemote(tok)).sha}catch(e){}}
+  const body={message:'tracker update',content:b64(enc.encode(JSON.stringify(blob))),branch:'main'};
+  if(sha)body.sha=sha;
+  const r=await fetch(API,{method:'PUT',headers:{'Authorization':'Bearer '+tok,'Accept':'application/vnd.github+json','Content-Type':'application/json'},body:JSON.stringify(body)});
+  if(r.status===409||r.status===422){
+    // проверяем, не изменилось ли на другом устройстве
+    const cur=await fetchRemote(tok);const other=await decryptBlob(cur.blob,S.key).catch(()=>null);
+    if(other&&(other.rev||0)>(S.data.rev||0)-1){return 'conflict'}
+    S.sha=cur.sha;return writeRemote(blob);
+  }
+  if(r.status===401||r.status===403)throw new Error('token');
+  if(!r.ok)throw new Error('put '+r.status);
+  const j=await r.json();S.sha=j.content.sha;store.set(LS+'_sha',S.sha);
+  return 'ok';
+}
+async function persist(){
+  S.data.rev=(S.data.rev||0)+1;
+  const blob=await encryptBlob(S.data,S.key,S.salt,S.iter);
+  return writeRemote(blob);
+}
+window.PT={save:async function(p){S.data.items=p.items;S.data.loan=p.loan;return persist()}};
+
+async function remember(){
+  if(!$('ptRemember')||$('ptRemember').checked){
+    const raw=await crypto.subtle.exportKey('raw',S.key);
+    store.set(LS+'_key',b64(raw));store.set(LS+'_ksalt',b64(S.salt));
+  }
+}
+async function openWith(key,blob,sha){
+  S.data=await decryptBlob(blob,key);S.key=key;S.salt=unb64(blob.salt);S.iter=blob.iter;S.sha=sha;
+  if(S.data.gh&&S.data.gh.token&&!sha){try{S.sha=(await fetchRemote(S.data.gh.token)).sha}catch(e){}}
+}
+
+async function init(){
+  document.body.classList.add('locked');
+  let got;
+  try{got=await loadBlob()}catch(e){$('ptLogin').classList.add('on');$('ptLoginErr').textContent='Не удалось загрузить данные. Проверьте интернет.';return}
+  const blob=got.blob;
+  if(blob.setup){$('ptFirst').classList.add('on')}else{$('ptLogin').classList.add('on')}
+  // запомненное устройство
+  const rk=store.get(LS+'_key'),rs=store.get(LS+'_ksalt');
+  if(rk&&rs&&rs===blob.salt&&!blob.setup){
+    try{const key=await crypto.subtle.importKey('raw',unb64(rk),{name:'AES-GCM'},true,['encrypt','decrypt']);await openWith(key,blob,got.sha);startApp();return}catch(e){store.del(LS+'_key')}
+  }
+  $('ptLogin').querySelector('form').onsubmit=async e=>{
+    e.preventDefault();$('ptLoginErr').textContent='Проверяю…';
+    try{const key=await derive($('ptPass').value,unb64(blob.salt),blob.iter);await openWith(key,blob,got.sha);await remember();startApp()}
+    catch(err){await new Promise(r=>setTimeout(r,1200));$('ptLoginErr').textContent='Неверный пароль'}
+  };
+  $('ptFirst').querySelector('form').onsubmit=async e=>{
+    e.preventDefault();const er=$('ptFirstErr');
+    const p1=$('ptNew1').value,p2=$('ptNew2').value;
+    if(p1.length<10){er.textContent='Пароль – минимум 10 символов';return}
+    if(p1!==p2){er.textContent='Пароли не совпадают';return}
+    er.textContent='Проверяю код…';
+    let data;
+    try{const k0=await derive($('ptCode').value.trim(),unb64(blob.salt),blob.iter);data=await decryptBlob(blob,k0)}
+    catch(err){await new Promise(r=>setTimeout(r,1500));er.textContent='Неверный код';return}
+    const tok=$('ptTok1').value.trim();
+    S.data=data;delete S.data.setup;if(tok)S.data.gh={token:tok};
+    S.salt=crypto.getRandomValues(new Uint8Array(16));S.iter=ITER;S.key=await derive(p1,S.salt,S.iter);S.sha=got.sha;
+    er.textContent='Сохраняю…';
+    try{const r=await persist();if(r==='ok'||r==='local'){await remember();startApp()}else er.textContent='Конфликт сохранения, обновите страницу'}
+    catch(err){er.textContent=err.message==='token'?'Ключ GitHub не подошёл – проверьте доступ Contents: Read and write':'Не сохранилось: '+err.message}
+  };
+  $('ptSyncBox').querySelector('form').onsubmit=async e=>{
+    e.preventDefault();const tok=$('ptTok2').value.trim();const er=$('ptSyncErr');
+    if(!tok){er.textContent='Вставьте ключ';return}
+    const old=S.data.gh;S.data.gh={token:tok};er.textContent='Проверяю…';
+    try{S.sha=null;const r=await persist();if(r==='ok'){er.textContent='Готово';setTimeout(()=>location.reload(),800)}else er.textContent='Конфликт, обновите страницу'}
+    catch(err){S.data.gh=old;er.textContent=err.message==='token'?'Ключ не подошёл – проверьте доступ Contents: Read and write к vulpi-ks.github.io':'Ошибка: '+err.message}
+  };
+  $('ptPwBox').querySelector('form').onsubmit=async e=>{
+    e.preventDefault();const er=$('ptPwErr');const p1=$('ptP1').value,p2=$('ptP2').value;
+    if(p1.length<10){er.textContent='Минимум 10 символов';return}
+    if(p1!==p2){er.textContent='Пароли не совпадают';return}
+    er.textContent='Сохраняю…';
+    const salt=crypto.getRandomValues(new Uint8Array(16));const key=await derive(p1,salt,ITER);
+    const ok={key:S.key,salt:S.salt};S.key=key;S.salt=salt;S.iter=ITER;
+    try{await persist();store.del(LS+'_key');await remember();er.textContent='Пароль изменён';setTimeout(()=>$('ptPwBox').classList.remove('on'),900)}
+    catch(err){S.key=ok.key;S.salt=ok.salt;er.textContent='Не сохранилось: '+err.message}
+  };
+}
+init();
+})();
+</script>
+</body>
+</html>
