@@ -94,7 +94,7 @@ input[type=range]{width:100%;accent-color:var(--acc);height:32px;margin:6px 0}
 </head>
 <body>
 <div class="wrap">
-<div class="top"><h1>Регулярные платежи</h1><span class="topr"><span id="saveState" aria-live="polite">Сохранено</span> · <a href="#" id="ptSync">Синхронизация</a> · <a href="#" id="ptPw">Пароль</a> · <a href="#" id="ptOut">Выйти</a></span></div>
+<div class="top"><h1>Регулярные платежи</h1><span class="topr"><span id="saveState" aria-live="polite">Сохранено</span> · <a href="#" id="ptExp">Экспорт</a> · <a href="#" id="ptImp">Импорт</a> · <a href="#" id="ptOut">Выйти</a></span></div>
 <div class="sum">
  <div class="tile main"><span>Ежемесячные</span><b id="tMonth">—</b></div>
  <div class="tile"><span id="nextLabel">Ближайшее списание</span><b id="tNext">—</b></div>
@@ -370,8 +370,6 @@ body.locked .ptl.on,.ptl.on.modal{display:grid}
 .ptl .err{color:var(--acc);font-weight:500;margin-top:12px;font-size:14px;min-height:1em}
 .ptl ol{margin:0 0 6px;padding-left:18px;font-size:13px;color:var(--muted)}
 .ptl a{color:var(--acc)}
-.ptban{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin:0 0 14px;font-size:14px}
-.ptban a{color:var(--acc)}
 </style>
 
 <div class="ptl" id="ptLogin"><form autocomplete="on">
@@ -383,205 +381,83 @@ body.locked .ptl.on,.ptl.on.modal{display:grid}
 <div class="err" id="ptLoginErr"></div>
 </form></div>
 
-<div class="ptl" id="ptFirst"><form autocomplete="off">
-<h2>Первый вход</h2>
-<p>Введите код первого входа из файла setup-code.txt и придумайте пароль. Код сработает один раз.</p>
-<label for="ptCode">Код первого входа</label><input id="ptCode" required autocomplete="off">
-<label for="ptNew1">Новый пароль (от 10 символов)</label><input id="ptNew1" type="password" minlength="10" required autocomplete="new-password">
-<label for="ptNew2">Ещё раз</label><input id="ptNew2" type="password" minlength="10" required autocomplete="new-password">
-<label for="ptTok1">Ключ синхронизации GitHub</label><input id="ptTok1" type="password" autocomplete="off" placeholder="github_pat_…">
-<ol>
-<li>Открой <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">github.com → новый fine-grained token</a></li>
-<li>Repository access: Only select repositories → vulpi-ks.github.io</li>
-<li>Permissions → Contents: Read and write. Срок – год</li>
-</ol>
-<p>Без ключа изменения сохранятся только на этом устройстве. Ключ хранится в зашифрованном файле вместе с данными.</p>
-<button type="submit">Сохранить и войти</button>
-<div class="err" id="ptFirstErr"></div>
-</form></div>
 
-<div class="ptl modal" id="ptSyncBox"><form autocomplete="off">
-<h2>Синхронизация</h2>
-<p id="ptSyncState"></p>
-<label for="ptTok2">Ключ GitHub (fine-grained token)</label><input id="ptTok2" type="password" autocomplete="off" placeholder="github_pat_…">
-<ol>
-<li><a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">Создать токен</a>: только репозиторий vulpi-ks.github.io</li>
-<li>Permissions → Contents: Read and write</li>
-</ol>
-<button type="submit">Сохранить ключ</button>
-<button type="button" class="ghost" data-close>Закрыть</button>
-<div class="err" id="ptSyncErr"></div>
-</form></div>
 
-<div class="ptl modal" id="ptPwBox"><form autocomplete="off">
-<h2>Сменить пароль</h2>
-<label for="ptP1">Новый пароль (от 10 символов)</label><input id="ptP1" type="password" minlength="10" required autocomplete="new-password">
-<label for="ptP2">Ещё раз</label><input id="ptP2" type="password" minlength="10" required autocomplete="new-password">
-<button type="submit">Сменить</button>
-<button type="button" class="ghost" data-close>Закрыть</button>
-<div class="err" id="ptPwErr"></div>
-</form></div>
+
+
+
 
 <script>
 (function(){
-const OWNER='Vulpi-ks',REPO='vulpi-ks.github.io',PATH='t-20cf7d20be/data.json',ITER=600000;
-const API=`https://api.github.com/repos/${OWNER}/${REPO}/contents/${PATH}`;
-const LS='pt_'+PATH;
+const PATH='t-20cf7d20be',ITER=600000,LS='pt_'+PATH;
 const enc=new TextEncoder(),dec=new TextDecoder();
 const b64=u=>{let s='';const a=new Uint8Array(u);for(let i=0;i<a.length;i+=0x8000)s+=String.fromCharCode.apply(null,a.subarray(i,i+0x8000));return btoa(s)};
 const unb64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
-const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
+const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v);return true}catch(e){return false}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
 const $=id=>document.getElementById(id);
-
 async function derive(pw,salt,iter){
   const base=await crypto.subtle.importKey('raw',enc.encode(pw),'PBKDF2',false,['deriveKey']);
   return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:iter,hash:'SHA-256'},base,{name:'AES-GCM',length:256},true,['encrypt','decrypt']);
 }
-async function decryptBlob(blob,key){
-  const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:unb64(blob.iv)},key,unb64(blob.ct));
-  return JSON.parse(dec.decode(pt));
-}
-async function encryptBlob(obj,key,salt,iter){
-  const iv=crypto.getRandomValues(new Uint8Array(12));
-  const ct=await crypto.subtle.encrypt({name:'AES-GCM',iv},key,enc.encode(JSON.stringify(obj)));
-  return {v:1,iter,salt:b64(salt),iv:b64(iv),ct:b64(ct)};
-}
+async function decryptBlob(blob,key){return JSON.parse(dec.decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:unb64(blob.iv)},key,unb64(blob.ct))))}
+async function encryptBlob(obj,key,salt,iter){const iv=crypto.getRandomValues(new Uint8Array(12));const ct=await crypto.subtle.encrypt({name:'AES-GCM',iv},key,enc.encode(JSON.stringify(obj)));return {v:1,iter,salt:b64(salt),iv:b64(iv),ct:b64(ct)}}
+let S={key:null,salt:null,iter:ITER,data:null};
 
-let S={key:null,salt:null,iter:ITER,data:null,sha:null};
+async function persist(){
+  S.data.rev=(S.data.rev||0)+1;S.data.saved=new Date().toISOString();
+  const blob=await encryptBlob(S.data,S.key,S.salt,S.iter);
+  if(!store.set(LS+'_blob',JSON.stringify(blob)))throw new Error('storage');
+  return 'ok';
+}
+window.PT={save:async p=>{S.data.items=p.items;S.data.loan=p.loan;return persist()}};
 
-async function fetchRemote(token){
-  const h={'Accept':'application/vnd.github+json'};if(token)h.Authorization='Bearer '+token;
-  const r=await fetch(API+'?ref=main&t='+Date.now(),{headers:h,cache:'no-store'});
-  if(!r.ok)throw new Error('remote '+r.status);
-  const j=await r.json();
-  const txt=dec.decode(unb64(j.content.replace(/\n/g,'')));
-  return {blob:JSON.parse(txt),sha:j.sha};
+function download(){
+  const name='платежи-'+new Date().toISOString().slice(0,10)+'.json';
+  const out={app:'vulpiks-payments',saved:new Date().toISOString(),items:S.data.items||[],loan:S.data.loan||{}};
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(out,null,1)],{type:'application/json'}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500);
 }
-async function fetchStatic(){
-  const r=await fetch('data.json?t='+Date.now(),{cache:'no-store'});
-  if(!r.ok)throw new Error('static '+r.status);
-  return {blob:await r.json(),sha:null};
+function pickImport(){
+  const f=document.createElement('input');f.type='file';f.accept='.json,application/json';
+  f.onchange=async()=>{
+    const file=f.files[0];if(!file)return;
+    try{
+      const j=JSON.parse(await file.text());
+      if(!Array.isArray(j.items))throw new Error('format');
+      if(!confirm('Заменить данные на этом устройстве данными из файла «'+file.name+'»?'))return;
+      S.data.items=j.items;S.data.loan=j.loan||{};await persist();location.reload();
+    }catch(e){alert('Не получилось прочитать файл. Нужен файл, скачанный кнопкой «Экспорт».')}
+  };
+  f.click();
 }
-async function loadBlob(){
-  const l=store.get(LS+'_blob');const local=l?{blob:JSON.parse(l),sha:store.get(LS+'_sha')}:null;
-  let got=null;
-  try{got=await fetchRemote()}catch(e){try{got=await fetchStatic()}catch(e2){}}
-  if(got&&got.blob.setup&&local&&!local.blob.setup)return local;
-  if(got)return got;
-  if(local)return local;
-  throw new Error('нет данных');
-}
-
 function startApp(){
   $('data').textContent=JSON.stringify(S.data.items||[]);
   $('loan').textContent=JSON.stringify(S.data.loan||{});
   $('rev').textContent=String(S.data.rev||0);
-  document.body.classList.remove('locked');
-  document.querySelectorAll('.ptl').forEach(x=>x.classList.remove('on'));
+  document.body.classList.remove('locked');$('ptLogin').classList.remove('on');
   const s=document.createElement('script');s.textContent=$('appjs').textContent;document.body.appendChild(s);
-  const wrap=document.querySelector('.wrap');
-  if(!S.data.gh||!S.data.gh.token){
-    const b=document.createElement('div');b.className='ptban';
-    b.innerHTML='Синхронизация не подключена: изменения сохраняются только на этом устройстве. <a href="#" id="ptBanLink">Подключить</a>';
-    wrap.insertBefore(b,wrap.children[1]);
-    $('ptBanLink').onclick=e=>{e.preventDefault();openSync()};
-  }
-  $('ptSync').onclick=e=>{e.preventDefault();openSync()};
-  $('ptPw').onclick=e=>{e.preventDefault();$('ptPwBox').classList.add('on')};
-  $('ptOut').onclick=e=>{e.preventDefault();store.del(LS+'_key');store.del(LS+'_ksalt');location.reload()};
+  $('ptExp').onclick=e=>{e.preventDefault();download()};
+  $('ptImp').onclick=e=>{e.preventDefault();pickImport()};
+  $('ptOut').onclick=e=>{e.preventDefault();store.del(LS+'_key');location.reload()};
 }
-function openSync(){
-  $('ptSyncState').textContent=S.data.gh&&S.data.gh.token?'Синхронизация подключена: изменения видны на всех устройствах. Можно заменить ключ, например когда истечёт срок.':'Вставь ключ GitHub, чтобы изменения сохранялись на сайте и были видны на всех устройствах.';
-  $('ptSyncBox').classList.add('on');
+async function open(key,blob){
+  S.data=await decryptBlob(blob,key);S.key=key;S.salt=unb64(blob.salt);S.iter=blob.iter;
+  // если есть сохранённая на устройстве версия – берём её
+  const l=store.get(LS+'_blob');
+  if(l){try{const lb=JSON.parse(l);const ld=await decryptBlob(lb,key);S.data=ld;}catch(e){}}
 }
-document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>b.closest('.ptl').classList.remove('on'));
-
-async function writeRemote(blob){
-  const tok=S.data.gh&&S.data.gh.token;
-  store.set(LS+'_blob',JSON.stringify(blob));
-  if(!tok)return 'local';
-  let sha=S.sha;
-  if(!sha){try{sha=(await fetchRemote(tok)).sha}catch(e){}}
-  const body={message:'tracker update',content:b64(enc.encode(JSON.stringify(blob))),branch:'main'};
-  if(sha)body.sha=sha;
-  const r=await fetch(API,{method:'PUT',headers:{'Authorization':'Bearer '+tok,'Accept':'application/vnd.github+json','Content-Type':'application/json'},body:JSON.stringify(body)});
-  if(r.status===409||r.status===422){
-    // проверяем, не изменилось ли на другом устройстве
-    const cur=await fetchRemote(tok);const other=await decryptBlob(cur.blob,S.key).catch(()=>null);
-    if(other&&(other.rev||0)>(S.data.rev||0)-1){return 'conflict'}
-    S.sha=cur.sha;return writeRemote(blob);
-  }
-  if(r.status===401||r.status===403)throw new Error('token');
-  if(!r.ok)throw new Error('put '+r.status);
-  const j=await r.json();S.sha=j.content.sha;store.set(LS+'_sha',S.sha);
-  return 'ok';
-}
-async function persist(){
-  S.data.rev=(S.data.rev||0)+1;
-  const blob=await encryptBlob(S.data,S.key,S.salt,S.iter);
-  return writeRemote(blob);
-}
-window.PT={save:async function(p){S.data.items=p.items;S.data.loan=p.loan;return persist()}};
-
-async function remember(){
-  if(!$('ptRemember')||$('ptRemember').checked){
-    const raw=await crypto.subtle.exportKey('raw',S.key);
-    store.set(LS+'_key',b64(raw));store.set(LS+'_ksalt',b64(S.salt));
-  }
-}
-async function openWith(key,blob,sha){
-  S.data=await decryptBlob(blob,key);S.key=key;S.salt=unb64(blob.salt);S.iter=blob.iter;S.sha=sha;
-  if(S.data.gh&&S.data.gh.token&&!sha){try{S.sha=(await fetchRemote(S.data.gh.token)).sha}catch(e){}}
-}
-
 async function init(){
-  document.body.classList.add('locked');
-  let got;
-  try{got=await loadBlob()}catch(e){$('ptLogin').classList.add('on');$('ptLoginErr').textContent='Не удалось загрузить данные. Проверьте интернет.';return}
-  const blob=got.blob;
-  if(blob.setup){$('ptFirst').classList.add('on')}else{$('ptLogin').classList.add('on')}
-  // запомненное устройство
-  const rk=store.get(LS+'_key'),rs=store.get(LS+'_ksalt');
-  if(rk&&rs&&rs===blob.salt&&!blob.setup){
-    try{const key=await crypto.subtle.importKey('raw',unb64(rk),{name:'AES-GCM'},true,['encrypt','decrypt']);await openWith(key,blob,got.sha);startApp();return}catch(e){store.del(LS+'_key')}
-  }
+  document.body.classList.add('locked');$('ptLogin').classList.add('on');
+  let blob;
+  try{const r=await fetch('data.json?t='+Date.now(),{cache:'no-store'});blob=await r.json()}
+  catch(e){const l=store.get(LS+'_blob');if(l)blob=JSON.parse(l);else{$('ptLoginErr').textContent='Не удалось загрузить данные. Проверьте интернет.';return}}
+  const rk=store.get(LS+'_key');
+  if(rk){try{const key=await crypto.subtle.importKey('raw',unb64(rk),{name:'AES-GCM'},true,['encrypt','decrypt']);await open(key,blob);startApp();return}catch(e){store.del(LS+'_key')}}
   $('ptLogin').querySelector('form').onsubmit=async e=>{
     e.preventDefault();$('ptLoginErr').textContent='Проверяю…';
-    try{const key=await derive($('ptPass').value,unb64(blob.salt),blob.iter);await openWith(key,blob,got.sha);await remember();startApp()}
+    try{const key=await derive($('ptPass').value.trim(),unb64(blob.salt),blob.iter);await open(key,blob);
+      if($('ptRemember').checked)store.set(LS+'_key',b64(await crypto.subtle.exportKey('raw',key)));
+      startApp()}
     catch(err){await new Promise(r=>setTimeout(r,1200));$('ptLoginErr').textContent='Неверный пароль'}
-  };
-  $('ptFirst').querySelector('form').onsubmit=async e=>{
-    e.preventDefault();const er=$('ptFirstErr');
-    const p1=$('ptNew1').value,p2=$('ptNew2').value;
-    if(p1.length<10){er.textContent='Пароль – минимум 10 символов';return}
-    if(p1!==p2){er.textContent='Пароли не совпадают';return}
-    er.textContent='Проверяю код…';
-    let data;
-    try{const k0=await derive($('ptCode').value.trim(),unb64(blob.salt),blob.iter);data=await decryptBlob(blob,k0)}
-    catch(err){await new Promise(r=>setTimeout(r,1500));er.textContent='Неверный код';return}
-    const tok=$('ptTok1').value.trim();
-    S.data=data;delete S.data.setup;if(tok)S.data.gh={token:tok};
-    S.salt=crypto.getRandomValues(new Uint8Array(16));S.iter=ITER;S.key=await derive(p1,S.salt,S.iter);S.sha=got.sha;
-    er.textContent='Сохраняю…';
-    try{const r=await persist();if(r==='ok'||r==='local'){await remember();startApp()}else er.textContent='Конфликт сохранения, обновите страницу'}
-    catch(err){er.textContent=err.message==='token'?'Ключ GitHub не подошёл – проверьте доступ Contents: Read and write':'Не сохранилось: '+err.message}
-  };
-  $('ptSyncBox').querySelector('form').onsubmit=async e=>{
-    e.preventDefault();const tok=$('ptTok2').value.trim();const er=$('ptSyncErr');
-    if(!tok){er.textContent='Вставьте ключ';return}
-    const old=S.data.gh;S.data.gh={token:tok};er.textContent='Проверяю…';
-    try{S.sha=null;const r=await persist();if(r==='ok'){er.textContent='Готово';setTimeout(()=>location.reload(),800)}else er.textContent='Конфликт, обновите страницу'}
-    catch(err){S.data.gh=old;er.textContent=err.message==='token'?'Ключ не подошёл – проверьте доступ Contents: Read and write к vulpi-ks.github.io':'Ошибка: '+err.message}
-  };
-  $('ptPwBox').querySelector('form').onsubmit=async e=>{
-    e.preventDefault();const er=$('ptPwErr');const p1=$('ptP1').value,p2=$('ptP2').value;
-    if(p1.length<10){er.textContent='Минимум 10 символов';return}
-    if(p1!==p2){er.textContent='Пароли не совпадают';return}
-    er.textContent='Сохраняю…';
-    const salt=crypto.getRandomValues(new Uint8Array(16));const key=await derive(p1,salt,ITER);
-    const ok={key:S.key,salt:S.salt};S.key=key;S.salt=salt;S.iter=ITER;
-    try{await persist();store.del(LS+'_key');await remember();er.textContent='Пароль изменён';setTimeout(()=>$('ptPwBox').classList.remove('on'),900)}
-    catch(err){S.key=ok.key;S.salt=ok.salt;er.textContent='Не сохранилось: '+err.message}
   };
 }
 init();
