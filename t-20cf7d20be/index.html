@@ -89,7 +89,10 @@ input[type=range]{width:100%;accent-color:var(--acc);height:32px;margin:6px 0}
  td.c-name{grid-area:name}td.c-sum{grid-area:sum}td.c-day{grid-area:day}td.c-when{grid-area:when;text-align:right}td.c-act{grid-area:act;text-align:right;width:auto}
  td.c-day input{font-size:14px;color:var(--muted)}
  form{grid-template-columns:1fr 1fr}form .f-name,form .add{grid-column:1/-1}
+ table,tbody{display:block;width:100%}
+ tr.next{background:var(--soft);border-radius:12px}tr.next td{background:transparent}
 }
+tr.next .tag:not(.w){background:var(--card)}
 </style>
 </head>
 <body>
@@ -136,7 +139,7 @@ input[type=range]{width:100%;accent-color:var(--acc);height:32px;margin:6px 0}
  <input id="fSum" type="number" min="0" step="any" placeholder="Сумма, ₽" required>
  <button class="add" type="submit">Добавить</button>
 </form>
-<p class="note" id="note">Нажмите на название, дату или сумму, чтобы изменить. Галочка — «уже списалось в этом месяце», сама снимется с началом нового. Метка под названием переключает «работа / личное». ⏸ — отключить платёж: он останется в списке, но не попадёт в итоги.</p>
+<p class="note" id="note">Нажмите на название, дату или сумму, чтобы изменить. Галочка — «уже списалось в этом месяце», сама снимется с началом нового. Метка под названием переключает «работа / личное». ⏸︎ — отключить платёж: он останется в списке, но не попадёт в итоги.</p>
 </div>
 <script id="loan" type="application/json">{}</script>
 <script id="data" type="application/json">[]</script>
@@ -256,7 +259,7 @@ function render(){
         tr.lastChild.append(c);
       }
       tr.lastChild.append(
-        btn(it.off?'▶':'⏸',it.off?'Включить '+it.name:'Отключить '+it.name,()=>{if(items[it.idx].off)delete items[it.idx].off;else items[it.idx].off=true;commit()}),
+        btn(it.off?'▶\uFE0E':'⏸\uFE0E',it.off?'Включить '+it.name:'Отключить '+it.name,()=>{if(items[it.idx].off)delete items[it.idx].off;else items[it.idx].off=true;commit()}),
         btn('×','Удалить '+it.name,()=>{items.splice(it.idx,1);commit()}));
       tb.append(tr);
     }
