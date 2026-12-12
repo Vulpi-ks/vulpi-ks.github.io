@@ -147,6 +147,7 @@ function allPhrases(){const P=new Set(FIXED);const add=(...a)=>a.flat().forEach(
  MOMS.forEach(m=>add(`Где мама ${m[2]}?`));add(EN_PRAISE,'Try again.','English','Русский');COLORS.forEach(c=>{add(CP2.all(c),CP2.not(c),CP2.done(c),CP2.name(c));c[4].forEach(id=>add(CP2.which(BYIMG[id])))});
  SEQ.forEach(q=>{add(q[0]);q[1].forEach(x=>add(x[1]))});add('Что было сначала?','Что было раньше?','Что сначала?','Куда едет?','Кто где работает?','Найди цвет','Какого цвета?','Новая наклейка!','Альбом наклеек','Все наклейки собраны!','Посмотри ещё.');
  GOES.concat(WORK).forEach(g=>add(g[0],g[3]));WEAR.forEach(w=>add(w[1]));add('Что наденем?');
+ add('Прятки','Кто спрятался?','Ку-ку!','Всех нашли!','Обводилки','Помоги зайке дойти до морковки!','Получилось!','Пазлы','Собери картинку!','Найди отличия','Найди отличия!','Нашли!','Все отличия нашли!','Привет! Давай поиграем!');AB.split('').forEach((L,i)=>add(`Обведи букву ${LN[i]}.`));for(let k=0;k<10;k++)add(`Обведи цифру ${NUMW[k]}.`);
  add('Половинки','Найди вторую половинку!','Разложи по домикам','Всё разложили!','Кто где живёт?','Сказки','Ещё сказку');SORTS.forEach(p=>add(p[4]));HOMES.forEach(h=>S(h[0]).items.forEach(it=>add(LIVE.q(it),LIVE.a(it,h))));TALES.forEach(t=>{add(t[0]);t[2].forEach(sc=>{if(sc.length==2)add(sc[1]);else add(sc[0],sc[3])})});EATS.forEach(e=>add(`Что любит ${e[1]}?`,e[3]));add(TASKS);
  return [...P]}
 function allEN(){const P=new Set(EN_PRAISE);P.add('Try again.');P.add('English');SETS.forEach(s=>{if(s.en)P.add(s.en);s.items.forEach(it=>{if(!it.en)return;ENP.lines(it).forEach(x=>P.add(x));P.add(ENP.q(it));P.add(ENP.no(it))})});return[...P]}
@@ -154,12 +155,16 @@ if(typeof document=='undefined'){W.ALL_PHRASES=allPhrases;W.ALL_EN=allEN;return}
 
 /* ---------- настройки и хранилище ---------- */
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
-const DEF={lang:'ru',rate:1,opts:2,limit:0,abc:'start',max:3,voice:'k',auto:4,hide:[]};
+const DEF={calm:0,lang:'ru',rate:1,opts:2,limit:0,abc:'start',max:3,voice:'k',auto:4,hide:[]};
 let P={...DEF};try{P={...DEF,...JSON.parse(localStorage.getItem('mm-prefs')||'{}')}}catch{}
 LANG=P.lang||'ru';
 const save=()=>{try{localStorage.setItem('mm-prefs',JSON.stringify(P))}catch{}};
-let REC=[];try{REC=JSON.parse(localStorage.getItem('mm-rec')||'[]')}catch{}
-const remember=it=>{if(it.i==null)return;REC=[it.i,...REC.filter(x=>x!==it.i)].slice(0,40);try{localStorage.setItem('mm-rec',JSON.stringify(REC))}catch{}};
+let PROFS=[{id:'p0',name:'Майя',ava:'51-02'}];try{PROFS=JSON.parse(localStorage.getItem('mm-profs'))||PROFS}catch{}
+let PROF=(()=>{try{return localStorage.getItem('mm-prof')||'p0'}catch{return'p0'}})();if(!PROFS.find(p=>p.id==PROF))PROF='p0';
+const KEY=k=>PROF=='p0'?'mm-'+k:`mm-${PROF}-${k}`;const ME=()=>PROFS.find(p=>p.id==PROF)||PROFS[0];
+const saveProfs=()=>{try{localStorage.setItem('mm-profs',JSON.stringify(PROFS));localStorage.setItem('mm-prof',PROF)}catch{}};
+let REC=[];const loadKid=()=>{try{REC=JSON.parse(localStorage.getItem(KEY('rec'))||'[]')}catch{REC=[]}try{STAT=JSON.parse(localStorage.getItem(KEY('stat'))||'{}')}catch{STAT={}}try{STK=JSON.parse(localStorage.getItem(KEY('stk'))||'[]');WINS=+localStorage.getItem(KEY('wins'))||0}catch{STK=[];WINS=0}};
+const remember=it=>{if(it.i==null)return;REC=[it.i,...REC.filter(x=>x!==it.i)].slice(0,40);try{localStorage.setItem(KEY('rec'),JSON.stringify(REC))}catch{}};
 
 let DBP;const idb=()=>DBP||(DBP=new Promise((ok,no)=>{const r=indexedDB.open('maykin',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)}));
 const kv={async get(k){try{const d=await idb();return await new Promise(ok=>{const q=d.transaction('kv').objectStore('kv').get(k);q.onsuccess=()=>ok(q.result);q.onerror=()=>ok()})}catch{}},
@@ -180,7 +185,7 @@ function say(t,done){stop();LAST=t;const my=seq,list=[].concat(t).filter(Boolean
 const BUN={},CLIP={};
 const bundle=b=>BUN[b]??=fetch(`audio/v${b}.mp3`).then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).catch(e=>{delete BUN[b];throw e});
 async function clip(t){if(CLIP[t])return CLIP[t];const [b,o,l]=VOICE[t],buf=await bundle(b);return CLIP[t]=URL.createObjectURL(new Blob([buf.slice(o,o+l)],{type:'audio/mpeg'}))}
-function playUrl(f,end){au.src=f;au.playbackRate=P.rate;au.onended=end;au.onerror=end;au.play().catch(end)}
+function playUrl(f,end){au.src=f;au.playbackRate=P.calm?Math.min(P.rate,.92):P.rate;au.volume=P.calm?.6:1;au.onended=end;au.onerror=end;au.play().catch(end)}
 function one(t,end){if(P.voice=='off')return end();const my=seq;
  if(OWN[t])return playUrl(OWN[t],end);
  if(VOICE[t]&&P.voice=='k'){if(CLIP[t])return playUrl(CLIP[t],end);clip(t).then(u=>{if(my===seq)playUrl(u,end)},()=>{if(my===seq)synth(t,end)});return}
@@ -190,7 +195,7 @@ function synth(t,end){
  if(TTS&&P.voice!='device'){TTS.speak(t,{language:'ru',rate:P.rate}).then(end,end);return}
  try{const u=new SpeechSynthesisUtterance(t);u.lang='ru-RU';u.rate=P.rate*.95;const v=speechSynthesis.getVoices().find(v=>/^ru/i.test(v.lang));if(v)u.voice=v;u.onend=end;u.onerror=end;speechSynthesis.speak(u)}catch{end()}}
 let AC=null;
-function fx(k){try{AC??=new (W.AudioContext||W.webkitAudioContext)();AC.resume();const N={win:[523,659,784,1047],no:[294,262],tap:[880],pop:[660,990]}[k]||[k];
+function fx(k){if(P.calm&&k!='tap'&&k!='pop'&&k!='win')return;try{AC??=new (W.AudioContext||W.webkitAudioContext)();AC.resume();const N={win:[523,659,784,1047],no:[294,262],tap:[880],pop:[660,990]}[k]||[k];
  N.forEach((f,i)=>{const o=AC.createOscillator(),g=AC.createGain(),t=AC.currentTime+i*.09;o.type=k=='no'?'triangle':'sine';o.frequency.value=f;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.18,t+.02);g.gain.exponentialRampToValueAtTime(.0001,t+.3);o.connect(g).connect(AC.destination);o.start(t);o.stop(t+.32)})}catch{}}
 function note(f){try{AC??=new (W.AudioContext||W.webkitAudioContext)();AC.resume();const t=AC.currentTime,o=AC.createOscillator(),o2=AC.createOscillator(),g=AC.createGain();o.type='triangle';o2.type='sine';o.frequency.value=f;o2.frequency.value=f*2;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.3,t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+1.2);o.connect(g);o2.connect(g);g.connect(AC.destination);o.start(t);o2.start(t);o.stop(t+1.25);o2.stop(t+1.25)}catch{}}
 
@@ -203,10 +208,10 @@ const ACT={};let BACK=null,AUTO=0,LESSON=null,T0=Date.now(),AGAIN=null;
 function show(t,body,back,keep){stop();if(!keep)clearInterval(AUTO);if(restCheck())return;BACK=back||null;
  $('#app').innerHTML=`<header class=top><button class=ico data-a=home aria-label="На главную">${im('51-01')}</button><h1>${esc(t)}</h1><button class=ico data-a=rep aria-label="Повторить">${im('51-03')}</button></header>${LESSON?lbar():''}<main>${body}</main>${back?'<button class=back data-a=back>← Назад</button>':''}`;scrollTo(0,0)}
 const tiles=(arr)=>`<div class=grid>${arr.map(([a,v,img,t])=>`<button class=tile data-a="${a}" data-v="${v??''}">${img}<span>${esc(t)}</span></button>`).join('')}</div>`;
-function party(big){const d=document.createElement('div');d.className='party';const C=['#e8453c','#ffc83d','#1f7a6f','#5aa9ff','#ff8fc2','#8e5bd8'];
+function party(big){if(P.calm)return;const d=document.createElement('div');d.className='party';const C=['#e8453c','#ffc83d','#1f7a6f','#5aa9ff','#ff8fc2','#8e5bd8'];
  d.innerHTML=Array.from({length:big?60:28},()=>`<i style="left:${Math.random()*100}%;background:${R(C)};animation-delay:${Math.random()*.4}s"></i>`).join('')+im('51-02','jump');document.body.append(d);setTimeout(()=>d.remove(),1900)}
 function bounce(el){if(!el)return;el.classList.remove('bounce');void el.offsetWidth;el.classList.add('bounce')}
-function win(lines,next,big,label){if(!LESSON){WINS++;try{localStorage.setItem('mm-wins',WINS)}catch{};if(WINS%10==0)setTimeout(award,2200)}fx('win');party(big);say(lines);AGAIN=next;const m=$('#msg');if(m)m.innerHTML=LESSON?`<button class=go data-a=lnext>Дальше ${im('34-06')}</button>`:next?`<button class=go data-a=again>${label||'Ещё'}</button>`:''}
+function win(lines,next,big,label){if(!LESSON){WINS++;try{localStorage.setItem(KEY('wins'),WINS)}catch{};if(WINS%10==0)setTimeout(award,2200)}fx('win');party(big);say(lines);AGAIN=next;const m=$('#msg');if(m)m.innerHTML=LESSON?`<button class=go data-a=lnext>Дальше ${im('34-06')}</button>`:next?`<button class=go data-a=again>${label||'Ещё'}</button>`:''}
 ACT.again=()=>AGAIN&&AGAIN();ACT.back=()=>BACK&&BACK();ACT.rep=()=>LAST&&say(LAST);
 ACT.home=()=>{LESSON=null;home()};
 
@@ -217,20 +222,23 @@ function ask(c){A={...c,miss:0,done:0};const o=c.opts;
 ACT.pick=(i,el)=>{if(!A||A.done)return;const o=A.opts[i];if(A.track&&!A.tracked){A.tracked=1;stat(A.track,!!o.ok)}
  if(!o.ok){fx('no');el.classList.remove('shake');void el.offsetWidth;el.classList.add('shake');say([].concat(o.no||'Посмотри ещё.',A.q));if(++A.miss>=2)$$('.opt')[A.opts.findIndex(x=>x.ok)]?.classList.add('hint');return}
  A.done=1;el.classList.add('ok');A.onWin?.();win(A.yes,A.next,0,A.nextLabel)};
-let STAT={};try{STAT=JSON.parse(localStorage.getItem('mm-stat')||'{}')}catch{}
-function stat(it,ok){if(it.i==null)return;const k=LANG+it.i,v=STAT[k]||[0,0,0,1];v[0]++;ok?v[1]++:v[2]++;v[3]=ok?1:0;STAT[k]=v;try{localStorage.setItem('mm-stat',JSON.stringify(STAT))}catch{}}
+var STAT={};
+function stat(it,ok){if(it.i==null)return;const k=LANG+it.i,v=STAT[k]||[0,0,0,1];v[0]++;ok?v[1]++:v[2]++;v[3]=ok?1:0;STAT[k]=v;try{localStorage.setItem(KEY('stat'),JSON.stringify(STAT))}catch{}}
 const known=it=>{const v=STAT[LANG+it.i];return v&&v[1]>=2&&v[3]&&v[1]/v[0]>=.75},confused=it=>{const v=STAT[LANG+it.i];return v&&(v[3]==0||v[2]>v[1])};
 const nOpts=(max)=>Math.min(P.opts,max);
 
 /* ---------- главный экран ---------- */
 function home(){stop();clearInterval(AUTO);if(restCheck())return;BACK=null;
- const S6=[['words','51-04'],['count','51-06'],['read','51-05'],['think','51-08'],['create','51-07'],['world','51-01']];
- $('#app').innerHTML=`<div class=home><div class=hero><h1>Майкин<br>мир</h1><button data-a=hi aria-label="Зайка Буся">${im('51-02')}</button></div>
- <button class=today data-a=lesson>${im('34-06')}<span>Занятие на сегодня</span></button>
- <div class=sec>${S6.map(([k,img])=>`<button class=tile data-a=sec data-v=${k}>${im(img)}<span>${SECT[k]}</span></button>`).join('')}</div>
+ const S6=P.calm?[['words','51-04'],['tales','51-02'],['create','51-07']]:[['words','51-04'],['count','51-06'],['read','51-05'],['think','51-08'],['create','51-07'],['world','51-01']];
+ document.body.classList.toggle('calm',!!P.calm);
+ const kids=PROFS.length>1?`<div class=kids>${PROFS.map(p=>`<button class="${p.id==PROF?'on':''}" data-a=kid data-v="${p.id}">${im(p.ava)}<span>${esc(p.name)}</span></button>`).join('')}</div>`:'';
+ $('#app').innerHTML=`<div class=home>${kids}<div class=hero><h1>Майкин<br>мир</h1><button data-a=hi aria-label="Зайка Буся">${im('51-02')}</button></div>
+ ${P.calm?`<p class=story style="margin:0">Тихий вечер. Спокойной ночи!</p>`:`<button class=today data-a=lesson>${im('34-06')}<span>Занятие на сегодня</span></button>`}
+ <div class=sec>${S6.map(([k,img])=>`<button class=tile data-a=sec data-v=${k}>${im(img)}<span>${k=='tales'?'Сказки':SECT[k]}</span></button>`).join('')}</div>
  <div class=row style="margin:4px 0"><button data-a=album style="flex:0 1 auto;display:flex;gap:8px;align-items:center">${im('34-07')}<span>Мои наклейки: ${STK.length}</span></button></div><button class=hold data-hold><i></i><span>Для взрослых: нажмите и держите</span></button></div>`}
-ACT.hi=(v,el)=>{bounce(el);say('Привет, Майя! Давай поиграем!')};
-ACT.sec=k=>({words,count,read,think,create,world})[k]();
+ACT.hi=(v,el)=>{bounce(el);say(ME().name=='Майя'?'Привет, Майя! Давай поиграем!':'Привет! Давай поиграем!')};
+ACT.kid=id=>{PROF=id;saveProfs();loadKid();home()};
+ACT.sec=k=>({words,count,read,think,create,world,tales})[k]();
 
 /* ---------- первые слова ---------- */
 const visible=()=>GROUPS.map(g=>({t:g.t,sets:g.sets.filter(s=>!P.hide.includes(s.id))})).filter(g=>g.sets.length);
@@ -308,7 +316,7 @@ function moreless(){const c=R(COUNT),a=rn(1,4),b=a+rn(1,2),more=Math.random()<.5
 
 /* ---------- читаем ---------- */
 const letters=()=>P.abc=='all'?AB.split(''):LSTART.split('');
-function read(){show(SECT.read,`<div class=row><button class=go data-a=lfind>Найди букву</button><button class=go data-a=lstart>Что начинается на…</button><button class=go data-a=lsmall>Большая и маленькая</button></div>
+function read(){show(SECT.read,`<div class=row><button class=go data-a=trl>Обведи букву</button><button class=go data-a=lfind>Найди букву</button><button class=go data-a=lstart>Что начинается на…</button><button class=go data-a=lsmall>Большая и маленькая</button></div>
  <div class=abc>${letters().map(L=>`<button data-a=let data-v=${AB.indexOf(L)}>${L}</button>`).join('')}</div>
  <p class=lbl>Буквы: <span class=seg style="display:inline-flex"><button class="${P.abc!='all'?'on':''}" data-a=abc data-v=start>первые 10</button><button class="${P.abc=='all'?'on':''}" data-a=abc data-v=all>все 33</button></span></p>`,home);say('Алфавит')}
 ACT.abc=v=>{P.abc=v;save();read()};
@@ -332,7 +340,7 @@ function lsmall(){const ls=letters(),L=R(ls),i=AB.indexOf(L),o=mix([L,...pick(ls
  ask({t:'Большая и маленькая',top:`<div class=ask><span class=num>${L}</span></div>`,q:LP.small(i),opts:o.map(x=>({html:`<span class=num style="color:var(--teal)">${x.toLowerCase()}</span>`,ok:x==L,no:'Посмотри ещё.'})),yes:[R(PRAISE),LP.name(i)],next:lsmall,back:read})}
 
 /* ---------- думаем ---------- */
-function think(){show(SECT.think,tiles([['same','',im('09-03'),'Найди такую же'],['memo',2,im('51-08'),'Мемори'],['odd','',im('01-01'),'Что лишнее?'],['gone','',im('52-07'),'Что пропало?'],['shadow','',im('23-01','shadow'),'Чья тень?'],['moms','',im('21-01'),'Чья мама?'],['eats','',im('03-06'),'Кто что любит?'],['bigsm','',im('38-01'),'Большой и маленький'],['seq','',im('48-05'),'Что сначала?'],['halves','',im('23-02'),'Половинки'],['sort','',im('01-01'),'Разложи по домикам'],['homes','',im('47-05'),'Кто где живёт?'],['colfind','',im('33-01'),'Найди цвет'],['paint','',im('33-03'),'Какого цвета?'],['set',S('33').i,im('33-04'),'Цвета'],['set',S('34').i,im('34-03'),'Фигуры']]),home);say(SECT.think)}
+function think(){show(SECT.think,tiles([['same','',im('09-03'),'Найди такую же'],['memo',2,im('51-08'),'Мемори'],['odd','',im('01-01'),'Что лишнее?'],['gone','',im('52-07'),'Что пропало?'],['shadow','',im('23-01','shadow'),'Чья тень?'],['moms','',im('21-01'),'Чья мама?'],['eats','',im('03-06'),'Кто что любит?'],['bigsm','',im('38-01'),'Большой и маленький'],['seq','',im('48-05'),'Что сначала?'],['puzzle',2,im('23-03'),'Пазлы'],['diff','',im('52-07'),'Найди отличия'],['halves','',im('23-02'),'Половинки'],['sort','',im('01-01'),'Разложи по домикам'],['homes','',im('47-05'),'Кто где живёт?'],['colfind','',im('33-01'),'Найди цвет'],['paint','',im('33-03'),'Какого цвета?'],['set',S('33').i,im('33-04'),'Цвета'],['set',S('34').i,im('34-03'),'Фигуры']]),home);say(SECT.think)}
 ACT.same=()=>same();
 function same(){const s=R(nounSets()),t=R(s.items),o=mix([t,...pick(s.items,nOpts(s.items.length)-1,[t])]);
  ask({t:'Найди такую же',top:`<div class=ask>${pic(t)}</div>`,q:'Найди такую же картинку.',opts:o.map(x=>({html:pic(x),ok:x===t,no:PH.no(x)})),yes:PH.yes(t,R(PRAISE)),next:same,back:LESSON?null:think})}
@@ -366,7 +374,7 @@ function bigsm(){const t=R(S(R(ANIMALS)).items),big=Math.random()<.5,o=mix([{htm
  ask({t:'Большой и маленький',q:big?'Кто большой?':'Кто маленький?',opts:o,yes:[R(PRAISE)],next:bigsm,back:think})}
 
 /* ---------- творим ---------- */
-function create(){show(SECT.create,tiles([['draw','',im('50-02'),'Рисуем'],['piano','',im('44-01'),'Пианино'],['stamps','',im('34-07'),'Штампики']]),home);say(SECT.create)}
+function create(){show(SECT.create,tiles([['trace','',`<span class="num tnum">А</span>`,'Обводилки'],['draw','',im('50-02'),'Рисуем'],['piano','',im('44-01'),'Пианино'],['stamps','',im('34-07'),'Штампики']]),home);say(SECT.create)}
 ACT.draw=()=>{const C=['#e8453c','#ff9f1c','#ffd23d','#3fbf5a','#3a7bf0','#8e5bd8','#ff7eb6','#5a3a2a','#ffffff'];let col=C[0];
  show('Рисуем',`<canvas class=paper></canvas><div class=pal>${C.map((c,i)=>`<button style="background:${c}" class="${i?'':'on'}" data-c="${c}" aria-label="Цвет"></button>`).join('')}<button data-a=clr style="width:auto;padding:0 14px">Чисто</button></div>`,create);say('Рисуем пальчиком!');
  const cv=$('.paper'),dpr=devicePixelRatio||1,r=cv.getBoundingClientRect();cv.width=r.width*dpr;cv.height=r.height*dpr;const g=cv.getContext('2d');g.scale(dpr,dpr);g.lineCap=g.lineJoin='round';g.lineWidth=Math.max(12,r.width/40);
@@ -386,7 +394,7 @@ ACT.stamps=()=>{const ST=['34-06','34-07','46-06','25-01','25-07','32-01','46-08
  ACT.sclr=()=>{m.innerHTML='';fx('pop')}};
 
 /* ---------- мой мир ---------- */
-function world(){show(SECT.world,tiles([['feed',0,im('15-01'),'Покорми зайку'],['doc',0,im('51-06'),'Лечим мишку'],['bus','',im('05-02'),'Автобус'],['wear','',im('53-05'),'Что наденем?'],['goes','',im('26-02'),'Куда едет?'],['work','',im('41-04'),'Кто где работает?'],['tales','',im('51-02'),'Сказки']]),home);say(SECT.world)}
+function world(){show(SECT.world,tiles([['pk','',im('45-07'),'Прятки'],['feed',0,im('15-01'),'Покорми зайку'],['doc',0,im('51-06'),'Лечим мишку'],['bus','',im('05-02'),'Автобус'],['wear','',im('53-05'),'Что наденем?'],['goes','',im('26-02'),'Куда едет?'],['work','',im('41-04'),'Кто где работает?'],['tales','',im('51-02'),'Сказки']]),home);say(SECT.world)}
 ACT.feed=()=>feed();
 function feed(last){const f=R(FEED.filter(x=>x!==last)),[q,a,hint]=f,o=mix([a,...pick(FEED.filter(x=>x!==f),2).map(x=>x[1])]);
  ask({t:'Покорми зайку',top:`<div class=scene><img src="img/kitchen.webp" alt="Зайка на кухне"><div class=plate></div></div>`,q,opts:o.map(x=>({html:im(x),ok:x==a,no:[PH.no(BYIMG[x]),hint]})),yes:[q.startsWith('Зайка хочет пить')?DRINK:'Спасибо! Вкусно!'],onWin:()=>{$('.plate').innerHTML=im(a)},next:()=>feed(f),back:LESSON?null:world})}
@@ -465,11 +473,61 @@ ACT.wear=()=>wear();
 function wear(last){const w=R(WEAR),a=R(w[2].filter(x=>x!==last)),o=mix([a,...pick(WEAR.filter(x=>x!==w).flatMap(x=>x[2]),2)]),it=BYIMG[a];
  ask({t:'Что наденем?',top:`<div class=ask>${im(w[0])}</div>`,q:w[1],opts:o.map(x=>({html:im(x),ok:x==a,no:PH.no(BYIMG[x])})),yes:[PH.no(it),it.l1],next:()=>wear(a),back:world})}ACT.work=()=>pairGame(WORK,'Кто где работает?');
 /* ---------- наклейки ---------- */
-let STK=[],WINS=0;try{STK=JSON.parse(localStorage.getItem('mm-stk')||'[]');WINS=+localStorage.getItem('mm-wins')||0}catch{}
-function award(){const left=STICK.filter(x=>!STK.includes(x));if(!left.length)return;const id=R(left);STK.push(id);try{localStorage.setItem('mm-stk',JSON.stringify(STK))}catch{}
+var STK=[],WINS=0;loadKid();
+function award(){const left=STICK.filter(x=>!STK.includes(x));if(!left.length)return;const id=R(left);STK.push(id);try{localStorage.setItem(KEY('stk'),JSON.stringify(STK))}catch{}
  const d=document.createElement('div');d.className='sticker';d.innerHTML=`<div><h2>Новая наклейка!</h2>${im(id)}<button class=go data-a=stclose>Ура!</button></div>`;document.body.append(d);party(true);fx('win');setTimeout(()=>say('Новая наклейка!'),300)}
 ACT.stclose=()=>$('.sticker')?.remove();
 ACT.album=()=>{show('Альбом наклеек',`<p style="text-align:center;margin:0 0 8px">Собрано ${STK.length} из ${STICK.length}</p><div class=album>${STICK.map(id=>`<div class="${STK.includes(id)?'':'no'}">${im(id)}</div>`).join('')}</div>`,home);say('Альбом наклеек')};
+/* ---------- прятки ---------- */
+const COVERS=['45-07','46-01','13-05','29-01','45-08','46-03'];
+let HD={};ACT.pk=()=>hideGame();
+function hideGame(){const n=P.max<=3?3:4,an=pick(ANIMALS.flatMap(t=>S(t).items),n),cv=pick(COVERS,n);HD={an,got:0};
+ show('Прятки',`<div class=hides style="grid-template-columns:repeat(${n==3?3:2},minmax(0,1fr))">${an.map((it,i)=>`<button class=hs data-a=peek data-v=${i}><span class=who>${pic(it)}</span><span class=cov>${im(cv[i])}</span></button>`).join('')}</div><div id=msg></div>`,world);say('Кто спрятался?')}
+ACT.peek=(i,el)=>{if(el.classList.contains('open'))return;el.classList.add('open');fx('pop');const it=HD.an[i];
+ if(++HD.got==HD.an.length)setTimeout(()=>win(['Всех нашли!',PR()],hideGame),900);say(['Ку-ку!',PH.no(it)])};
+/* ---------- обводилки ---------- */
+let TR={};ACT.trace=()=>show('Обводилки',tiles([['trl','',`<span class="num tnum">А</span>`,'Буквы'],['trd','',`<span class="num tnum">3</span>`,'Цифры'],['trp','',im('51-02'),'Дорожки']]),create);
+ACT.trl=()=>trace('l');ACT.trd=()=>trace('d');ACT.trp=()=>trace('p');
+const PATHS=[(w,h)=>[[.12,.5],[.88,.5]],(w,h)=>Array.from({length:21},(_,i)=>[.1+i*.04,.5+.18*Math.sin(i/20*Math.PI*2)]),(w,h)=>[[.1,.3],[.3,.7],[.5,.3],[.7,.7],[.9,.3]],(w,h)=>[[.15,.75],[.15,.25],[.85,.25],[.85,.75]],(w,h)=>Array.from({length:25},(_,i)=>[.5+.36*Math.cos(Math.PI+i/24*Math.PI),.62+.32*Math.sin(Math.PI+i/24*Math.PI)])];
+function trace(kind,k){const L=letters().filter(x=>!'ЪЬЫЙЁЩ'.includes(x));let what,q;
+ if(kind=='l'){k=k??AB.indexOf(R(L));what=AB[k];q=`Обведи букву ${LN[k]}.`}else if(kind=='d'){k=k??rn(0,9);what=String(k);q=`Обведи цифру ${NUMW[k]}.`}else{k=k??rn(0,PATHS.length-1);q='Помоги зайке дойти до морковки!'}
+ TR={kind,k,done:0};
+ show('Обводилки',`<div class=trw><canvas class=paper id=tc></canvas>${kind=='p'?`<span class=trs>${im('51-02')}</span><span class=tre>${im('02-01')}</span>`:''}</div><div class=row><button data-a=trc>Ещё раз</button><button class=go data-a=trn>Другая</button></div><div id=msg></div>`,kind=='l'?read:kind=='d'?count:create);say(q);
+ const cv=$('#tc'),dpr=devicePixelRatio||1,r=cv.getBoundingClientRect(),W2=r.width,H2=r.height;cv.width=W2*dpr;cv.height=H2*dpr;const g=cv.getContext('2d');g.scale(dpr,dpr);
+ const gd=document.createElement('canvas');gd.width=W2;gd.height=H2;const gg=gd.getContext('2d');gg.lineCap=gg.lineJoin='round';
+ if(kind=='p'){const pts=PATHS[k]().map(([x,y])=>[x*W2,y*H2]);gg.lineWidth=Math.min(W2,H2)*.13;gg.beginPath();pts.forEach(([x,y],i)=>i?gg.lineTo(x,y):gg.moveTo(x,y));gg.stroke();
+  const pl=(sel,[x,y])=>{const e=$(sel);e.style.left=x+'px';e.style.top=y+'px'};pl('.trs',pts[0]);pl('.tre',pts[pts.length-1])}
+ else{gg.font=`900 ${H2*.86}px Nunito, system-ui, sans-serif`;gg.textAlign='center';gg.textBaseline='middle';gg.fillText(what,W2/2,H2*.54)}
+ const guide=gg.getImageData(0,0,W2,H2).data;let total=0;for(let i=3;i<guide.length;i+=16)if(guide[i]>100)total++;
+ const draw=()=>{g.clearRect(0,0,W2,H2);g.globalAlpha=1;g.drawImage(gd,0,0);g.globalCompositeOperation='source-in';g.fillStyle='#ead9b0';g.fillRect(0,0,W2,H2);g.globalCompositeOperation='source-over'};draw();
+ if(kind!='p'){g.save();g.setLineDash([2,10]);g.lineWidth=2;g.strokeStyle='#b89a5a';g.font=gg.font;g.textAlign='center';g.textBaseline='middle';g.strokeText(what,W2/2,H2*.54);g.restore()}
+ const ink=document.createElement('canvas');ink.width=W2;ink.height=H2;const ig=ink.getContext('2d');ig.lineCap=ig.lineJoin='round';ig.lineWidth=Math.min(W2,H2)*.11;ig.strokeStyle='#000';
+ const pts={},pos=e=>{const b=cv.getBoundingClientRect();return[e.clientX-b.left,e.clientY-b.top]};
+ const check=()=>{if(TR.done)return;const d=ig.getImageData(0,0,W2,H2).data;let hit=0;for(let i=3;i<guide.length;i+=16)if(guide[i]>100&&d[i]>100)hit++;if(hit/total>.68){TR.done=1;win(['Получилось!',PR()],()=>trace(kind))}};
+ cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);pts[e.pointerId]=pos(e)};
+ cv.onpointermove=e=>{const p=pts[e.pointerId];if(!p)return;const q2=pos(e);for(const c of [g,ig]){c.strokeStyle=c===g?'#e8453c':'#000';c.lineWidth=ig.lineWidth;c.lineCap='round';c.beginPath();c.moveTo(...p);c.lineTo(...q2);c.stroke()}pts[e.pointerId]=q2};
+ cv.onpointerup=cv.onpointercancel=e=>{delete pts[e.pointerId];check()};
+ ACT.trc=()=>trace(kind,k);ACT.trn=()=>trace(kind)}
+/* ---------- пазлы ---------- */
+let PZ={};ACT.puzzle=n=>puzzle(+n||2);
+function puzzle(n){const it=R(nounSets().filter(s=>!['33','34','40'].includes(s.id)).flatMap(s=>s.items)),[kx,ky]=n==2?[2,1]:n==3?[3,1]:[2,2];PZ={n,it,kx,ky,left:n};
+ const S2=Math.min(innerWidth-60,300),[t,k]=it.img.split('-'),[cols,rows]=W.SPR[t],i=+k-1,x=i%cols,y=Math.floor(i/cols),pw=S2/kx,ph=S2/ky;
+ const piece=(j)=>{const px=j%kx,py=Math.floor(j/kx);return`<span class=pz draggable=false data-j=${j} style="width:${pw}px;height:${ph}px;background-image:url(img/s${t}.webp);background-size:${cols*S2}px ${rows*S2}px;background-position:${-(x*S2+px*pw)}px ${-(y*S2+py*ph)}px"></span>`};
+ show('Пазлы',`<div class=pzb style="width:${S2}px;height:${S2}px;grid-template-columns:repeat(${kx},1fr)">${Array.from({length:n},(_,j)=>`<div class=pzs data-j=${j}></div>`).join('')}</div>
+ <div class=pzp>${mix(Array.from({length:n},(_,j)=>j)).map(piece).join('')}</div><div id=msg></div>`,think);say('Собери картинку!');
+ $$('.pz').forEach(el=>{el.onpointerdown=e=>{if(el.classList.contains('in'))return;e.preventDefault();el.setPointerCapture(e.pointerId);const r=el.getBoundingClientRect(),ox=e.clientX-r.left,oy=e.clientY-r.top;el.classList.add('drag');fx('tap');
+  el.onpointermove=m=>{el.style.position='fixed';el.style.left=m.clientX-ox+'px';el.style.top=m.clientY-oy+'px';el.style.zIndex=5};
+  el.onpointerup=u=>{el.onpointermove=el.onpointerup=null;el.classList.remove('drag');const j=+el.dataset.j,slot=$(`.pzs[data-j="${j}"]`),sr=slot.getBoundingClientRect(),cx=u.clientX-ox+pw/2,cy=u.clientY-oy+ph/2;
+   el.style.position='';el.style.left=el.style.top=el.style.zIndex='';
+   if(cx>sr.left-pw*.4&&cx<sr.right+pw*.4&&cy>sr.top-ph*.4&&cy<sr.bottom+ph*.4){slot.append(el);el.classList.add('in');fx('pop');if(--PZ.left==0){$('.pzb').classList.add('full');win([PH.no(it),PR()],()=>puzzle(n>=4?2:n+1))}}else{fx('no');bounce(el)}}}})}
+/* ---------- найди отличия ---------- */
+let DF={};ACT.diff=()=>diff();
+function diff(){const s=R(nounSets().filter(x=>!['33','34','40','10','11'].includes(x.id))),its=pick(s.items,6),slots=[[8,8],[38,6],[68,10],[10,52],[40,50],[70,54]],nd=P.max<=3?2:3,ch=pick([0,1,2,3,4,5],nd),kinds=ch.map(()=>R(['gone','swap','swap']));
+ const other=pick(s.items.filter(x=>!its.includes(x)),nd);DF={ch,got:0};
+ const panel=b=>`<div class=dfp>${its.map((it,i)=>{const c=ch.indexOf(i),kd=c>=0&&b?kinds[c]:'';return`<button class="dfi ${kd=='flip'?'flip':''}" data-a=dfc data-v=${i} style="left:${slots[i][0]}%;top:${slots[i][1]}%">${kd=='gone'?'':pic(kd=='swap'?other[c]:it)}</button>`}).join('')}</div>`;
+ show('Найди отличия',panel(0)+panel(1)+'<div id=msg></div>',think);say('Найди отличия!')}
+ACT.dfc=(i,el)=>{if(!DF.ch.includes(i)){fx('no');bounce(el);return}if($$(`.dfi[data-v="${i}"]`)[0].classList.contains('got'))return;$$(`.dfi[data-v="${i}"]`).forEach(x=>x.classList.add('got'));fx('pop');
+ if(++DF.got==DF.ch.length)win(['Все отличия нашли!',PR()],diff);else say('Нашли!')};
 /* ---------- занятие на сегодня ---------- */
 function lbar(){return`<div class=lbar>${LESSON.steps.map((_,i)=>`<i class="${i<LESSON.i?'d':i==LESSON.i?'c':''}"></i>`).join('')}</div>`}
 ACT.lesson=()=>{const as=S(R(['03','04','23','20'])),snd=SETS.filter(s=>s.items.filter(x=>x.snd).length>=3&&ANIMALS.includes(s.id));
@@ -495,6 +553,11 @@ ACT.pref=v=>{const [k,x]=v.split(':');P[k]=isNaN(x)?x:+x;save();if(k=='limit')T0
 ACT.hide=id=>{id=String(id).padStart(2,'0');P.hide=P.hide.includes(id)?P.hide.filter(x=>x!==id):[...P.hide,id];save();parent(scrollY)};
 function parent(y=0){BACK=home;stop();
  $('#app').innerHTML=`<header class=top><button class=ico data-a=home aria-label="На главную">${im('51-01')}</button><h1>Для взрослых</h1><span style="width:58px"></span></header><div class=par>
+ <h2>Дети</h2><p>У каждого ребёнка свои наклейки, прогресс и «Повторяем». Переключаются на главном экране.</p>
+ <div class=chips>${PROFS.map((p,i)=>`<span class=pchip>${im(p.ava)}<b>${esc(p.name)}</b>${p.id==PROF?' (сейчас)':''}${i?`<button data-a=delkid data-v="${p.id}" style="min-height:32px;font-size:13px">удалить</button>`:''}</span>`).join('')}</div>
+ <div class=add style="margin-top:8px"><input type=text id=kn placeholder="Имя ребёнка" maxlength=20><div class=chips>${['51-02','51-04','51-05','51-06','51-07','51-08'].map(a=>`<button data-a=kava data-v="${a}" class="${NEWAVA==a?'on':''}" style="padding:2px;width:52px">${im(a)}</button>`).join('')}</div><button class=go data-a=addkid>Добавить ребёнка</button></div>
+ <h2>Спокойный режим</h2><p>Перед сном: без конфетти и громких звуков, голос тише и медленнее, на главном экране только карточки, сказки и рисование.</p>${seg('calm',[[0,'Выключен'],[1,'Включён']])}
+ <h2>Карточки для печати</h2><p>PDF с картинками всех тем: карточки с подписями и лото. Можно распечатать и играть без экрана.</p><div class=row><a class=go href="https://vulpiks.ru/maykin-mir/print/kartochki.pdf" target=_blank style="text-decoration:none">Карточки (PDF)</a><a class=go href="https://vulpiks.ru/maykin-mir/print/loto.pdf" target=_blank style="text-decoration:none">Лото (PDF)</a></div>
  <h2>Голос</h2>${seg('voice',[['k','Ксения'],['device','Голос устройства'],['off','Без звука']])}
  <p>Темп речи</p>${seg('rate',[[0.85,'Медленнее'],[1,'Обычный'],[1.12,'Быстрее']])}<button data-a=test>Послушать</button>
  <h2>Игры</h2><p>Сколько картинок на выбор</p>${seg('opts',[[2,'2'],[3,'3'],[4,'4'],[6,'6']])}
@@ -522,7 +585,10 @@ function progress(){const its=ITEMS.filter(it=>STAT[LANG+it.i]),k=its.filter(kno
  return`<h2>Прогресс${LANG=='en'?' (English)':''}</h2><p>Встречались в играх: ${its.length} слов. Учитываются «Ищем», «Угадываем», «Повторяем» и занятие.</p>
  <p class=lbl>Узнаёт: ${k.length}</p><div class=pchips>${k.map(chip).join('')||'<span>пока нет</span>'}</div><p class=lbl>Путает: ${c.length}</p><div class=pchips>${c.map(chip).join('')||'<span>пока нет</span>'}</div>
  <p>Слова, которые Майя путает, чаще попадаются в «Повторяем».</p>${its.length?'<button data-a=resetstat>Сбросить прогресс</button>':''}`}
-ACT.resetstat=()=>{STAT={};try{localStorage.removeItem('mm-stat')}catch{};parent(scrollY)};
+ACT.resetstat=()=>{STAT={};try{localStorage.removeItem(KEY('stat'))}catch{};parent(scrollY)};
+let NEWAVA='51-04';ACT.kava=a=>{NEWAVA=a;parent(scrollY)};
+ACT.addkid=()=>{const n=$('#kn').value.trim();if(!n)return;const id='p'+Date.now().toString(36);PROFS.push({id,name:n,ava:NEWAVA});saveProfs();parent(scrollY)};
+ACT.delkid=id=>{PROFS=PROFS.filter(p=>p.id!==id);if(PROF==id){PROF='p0';loadKid()}saveProfs();parent(scrollY)};
 ACT.test=()=>say('Привет, Майя! Давай поиграем!');
 ACT.unphoto=async()=>{for(const w of Object.keys(PHOTO)){await kv.set('photo:'+w,undefined).catch(()=>{});delete PHOTO[w]}parent(scrollY)};
 document.addEventListener('change',async e=>{const w=e.target.dataset?.photo;if(!w||!e.target.files[0])return;const b=e.target.files[0];PHOTO[w]=URL.createObjectURL(b);try{await kv.set('photo:'+w,b)}catch{}parent(scrollY)});
