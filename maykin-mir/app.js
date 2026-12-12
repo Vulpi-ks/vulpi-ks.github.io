@@ -17,11 +17,23 @@ const GROUPS=[],ITEMS=[],SETS=[],BY={},BYIMG={};
  s.items.push(it);ITEMS.push(it);BY[w]??=it;BYIMG[it.img]=it}}
 for(const [k,w] of Object.entries(W.EXTRA)){const img=k.replace('/','-');BYIMG[img]??={w,img};BY[w]??=BYIMG[img]}
 const S=id=>SETS.find(s=>s.id==id);
+let LANG='ru';
+for(const l of (W.CONTENT_EN||'').split('\n')){const [id,t,ws]=l.split('|').length>=3?[l.slice(0,2),l.split('|')[1],l.split('|').slice(2).join('|')]:[];if(!id)continue;const s=S(id);if(!s)continue;s.en=t;
+ ws.split(';').forEach((w,i)=>{const it=s.items[i];if(!it)return;if(s.mode=='p'){const [a,b]=w.split('|');it.en=a;it.enP=b;return}it.enNo=w[0]=='!';it.enPl=w[0]=='+';it.en=w.replace(/^[!+]/,'')})}
+const EN_PRAISE=['Good job!','Well done!','Great!','Yes!','You found it!'];
+const enArtA=it=>it.enNo||it.enPl?it.en:(/^[aeiou]/i.test(it.en)?'an ':'a ')+it.en;
+const ENP={
+ name:it=>it.en,
+ lines:it=>{const m=it.set.mode;return it.set.id=='37'||m=='a'?[it.en]:m=='v'?[it.en,`The bunny is ${it.en}.`]:m=='p'?[it.en,`The balloon is ${it.enP}.`]:[...new Set([it.en,enArtA(it)])]},
+ q:it=>{const m=it.set.mode;return m=='v'?`Who is ${it.en}?`:m=='p'?`Where is the balloon ${it.enP}?`:m=='a'?`Find ${it.en}!`:it.enPl?`Where are the ${it.en}?`:it.enNo?`Where is ${it.en}?`:`Where is the ${it.en}?`},
+ no:it=>it.set.mode!='n'?'Try again.':it.enPl?`Those are ${it.en}.`:it.enNo?`That's ${it.en}.`:`That's the ${it.en}.`,
+ yes:(it,p)=>it.set.mode=='n'?[ENP.no(it),p]:[p,ENP.lines(it)[1]||it.en],
+};
 const nounSets=()=>SETS.filter(s=>s.mode=='n'&&!['16','10','11','27','40'].includes(s.id));
 const ANIMALS=['03','04','20','22','23','24','25','21'];
 
 const PRAISE=['Молодец!','Умница!','Вот и нашли!','Правильно!','Ура!','Здорово!'];
-const PH={
+const RPH={
  name:it=>it.set?.mode=='p'?it.l1:it.w,
  lines:it=>(it.set?.mode=='p'?[it.l1,it.l2]:[it.w,it.l1,it.l2]).filter(Boolean),
  q:it=>it.set?.mode=='v'?`Кто ${it.w}?`:it.set?.mode=='p'?`Где ${lcf(it.l1).replace(/\.$/,'')}?`:`Где ${it.w}?`,
@@ -29,6 +41,8 @@ const PH={
  yes:(it,p)=>!it.set||it.set.mode=='n'?[`Это ${it.w}.`,p]:[p,it.l1],
  sq:it=>`${it.set.sq}: ${it.snd}?`,
 };
+const PH={};for(const k in RPH)PH[k]=(...a)=>LANG=='en'&&a[0]?.en&&ENP[k]?ENP[k](...a):RPH[k](...a);
+const PR=()=>R(LANG=='en'?EN_PRAISE:PRAISE);
 
 /* ---------- числа ---------- */
 const NUMW=['ноль','один','два','три','четыре','пять','шесть','семь','восемь','девять','десять'];
@@ -85,7 +99,38 @@ const TALES=[
  ['Плюша и малыши','51-04',[['51-04','Кошечка Плюша гуляет по ферме.'],['Цыплёнок плачет: пи-пи! Где его мама?','04-06',['04-03'],'Вот мама-курочка! Ко-ко-ко!','21-08'],['Телёнок зовёт маму: му-у! Где его мама?','04-01',['04-04'],'Вот мама-корова!','21-03'],['Утёнок потерялся. Где его мама?','04-08',['04-05'],'Вот мама-уточка! Кря-кря!','21-09'],['51-04','Все малыши нашли своих мам! Спасибо, Плюша!']]],
  ['Тиша варит суп','51-06',[['51-06','Мишка Тиша проголодался. Сварим суп!'],['В чём варят суп?','08-07',['09-02'],'В кастрюле!'],['Положим в суп морковку. Где морковка?','02-01',['30-03'],'Морковка в супе!'],['Чем будем есть суп?','08-02',['43-01'],'Ложкой! Ам-ам!'],['19-01','Вкусный суп! Спасибо, Тиша!']]],
  ['Пип и снеговик','51-07',[['51-07','Пингвинёнок Пип вышел на улицу. Идёт снег!'],['Что наденем на ручки?','12-07',['08-03'],'В варежках тепло!'],['Слепим снеговика! Что будет носом?','02-01',['09-08'],'Нос-морковка!'],['Брр, холодно! Из чего попьём тёплый чай?','08-01',['32-09'],'Тёплый чай! М-м-м!'],['51-07','Пип согрелся. Какой хороший день!']]],
- ['Феня ложится спать','51-05',[['48-03','Вечер. Лисичка Феня собирается спать.'],['Сначала искупаемся! Где ванна?','14-04',['13-01'],'Буль-буль! Чистая лисичка!'],['Почистим зубки. Где щётка?','14-08',['50-04'],'Зубки чистые!'],['Что наденем для сна?','12-10',['30-02'],'Мягкая пижама!'],['Куда ляжем спать?','13-03',['13-02'],'Спокойной ночи, Феня!'],['48-04','Феня сладко спит. Тише, тише.']]]];
+ ['Феня ложится спать','51-05',[['48-03','Вечер. Лисичка Феня собирается спать.'],['Сначала искупаемся! Где ванна?','14-04',['13-01'],'Буль-буль! Чистая лисичка!'],['Почистим зубки. Где щётка?','14-08',['50-04'],'Зубки чистые!'],['Что наденем для сна?','12-10',['30-02'],'Мягкая пижама!'],['Куда ляжем спать?','13-03',['13-02'],'Спокойной ночи, Феня!'],['48-04','Феня сладко спит. Тише, тише.']]],
+ ['Бублик у врача','51-08',[['51-08','Щенок Бублик заболел. Пойдём к врачу!'],['Врач слушает Бублика. Где фонендоскоп?','07-05',['08-02'],'Тук-тук, стучит сердечко!','07-01'],['Измерим температуру. Где градусник?','07-04',['09-02'],'Температура хорошая!','07-01'],['Бублик поцарапал лапку. Где пластырь?','07-03',['12-02'],'Вот пластырь!','51-08'],['51-08','Бублик здоров! Гав-гав, спасибо, доктор!']]],
+ ['Буся в магазине','51-02',[['42-01','Зайка Буся идёт в магазин.'],['Купим хлеб. Где хлеб?','18-02',['43-01'],'Вот хлеб!'],['Купим молоко. Где молоко?','18-05',['30-02'],'Вот молоко!'],['Куда положим покупки?','30-08',['08-04'],'В сумку!'],['28-10','Покупки дома! Молодец!']]],
+ ['День рождения Буси','51-02',[['51-02','У зайки Буси день рождения!'],['Что подарим Бусе?','09-10',['43-02'],'Воздушный шарик!'],['Чем угостим гостей?','19-10',['14-09'],'Вкусным печеньем!'],['На чём сыграем весёлую песенку?','44-01',['31-04'],'Ля-ля-ля!'],['51-02','Ура! С днём рождения, Буся!']]],
+ ['Плюша на площадке','51-04',[['51-04','Кошечка Плюша пришла на площадку.'],['На чём покачаемся?','29-02',['13-04'],'Кач-кач, высоко!'],['Чем будем копать песок?','29-09',['14-07'],'Лопаткой!'],['Куда насыплем песок?','29-04',['31-01'],'В ведёрко!'],['51-04','Весело погуляли!']]],
+ ['Тиша едет к бабушке','51-06',[['51-06','Мишка Тиша едет к бабушке.'],['На чём поедем?','05-03',['05-07'],'На поезде! Чух-чух!'],['Где ждём поезд?','42-07',['42-10'],'На вокзале!'],['Что возьмём в дорогу?','30-07',['13-05'],'Рюкзак!'],['16-04','Бабушка встречает Тишу!']]],
+ ['Пип на море','51-07',[['47-03','Пингвинёнок Пип приехал на море.'],['Кто живёт в море?','24-02',['20-03'],'Дельфин!'],['Что наденем от солнышка?','30-10',['12-07'],'Кепку!'],['Чем сделаем куличик?','29-06',['31-06'],'Формочкой!'],['47-09','Какой чудесный пляж!']]],
+ ['Феня в лесу','51-05',[['47-05','Лисичка Феня гуляет в лесу.'],['Кто прыгает по веткам?','20-04',['23-04'],'Белочка!'],['Что растёт под деревом?','45-06',['31-02'],'Грибок!'],['Кто стучит по дереву: тук-тук?','22-05',['04-05'],'Дятел!'],['51-05','Пока, лес! Феня идёт домой.']]],
+ ['Бублик на стройке','51-08',[['51-08','Щенок Бублик смотрит на стройку.'],['Кто копает яму?','06-02',['05-08'],'Экскаватор!'],['Кто поднимает тяжёлое?','06-03',['09-07'],'Кран!'],['Что наденет строитель?','06-10',['12-10'],'Каску!'],['28-10','Дом построили! Ура!']]],
+ ['Тиша и пожарные','51-06',[['51-06','Ой! Что-то дымится. Надо звать на помощь!'],['Какая машина спешит на пожар?','26-02',['26-03'],'Пожарная машина! Уи-уи!'],['Кто тушит огонь?','41-04',['41-01'],'Пожарный!'],['41-04','Пожарные всё потушили! Спасибо!']]],
+ ['Плюша и дождик','51-04',[['32-03','Пошёл дождик! Кап-кап.'],['Что возьмём с собой?','30-09',['09-02'],'Зонтик!'],['Что наденем на ножки?','30-02',['30-03'],'Резиновые сапожки!'],['Что появилось после дождя?','32-06',['32-08'],'Радуга!'],['32-06','Какая красивая радуга!']]]];
+const COLORS=[['red','красный','красное','#e53935',['01-01','02-03','02-09','17-01','17-04','17-09','05-01','05-02','26-02','25-07','34-07','08-07']],
+ ['yellow','жёлтый','жёлтое','#fdd835',['01-02','01-03','01-05','04-08','21-08','21-09','32-01','34-01','34-06','06-10','05-09','46-09','46-10']],
+ ['green','зелёный','зелёное','#43a047',['01-08','02-02','02-06','02-10','17-07','03-07','23-08','25-06','34-02','34-10','46-03','45-02','12-09']],
+ ['blue','синий','синее','#1e5bd8',['17-03','24-01','34-08','12-05','30-04','24-02']],
+ ['orange','оранжевый','оранжевое','#fb8c00',['01-04','01-10','02-01','02-07','20-01','23-05','24-07']],
+ ['pink','розовый','розовое','#f48fb1',['04-05','21-07','24-04','09-10','12-04','30-03']]];
+const CP2={all:c=>`Найди всё ${c[2]}!`,not:c=>`Это не ${c[2]}.`,done:c=>`Всё ${c[2]} нашли!`,which:it=>`Какого цвета ${it.w}?`,name:c=>cap(c[1])+'!'};
+const SEQ=[['Утро зайки',[['15-03','Зайка проснулся.'],['15-07','Зайка умывается.'],['15-01','Зайка завтракает.']]],
+ ['Утро, день, вечер, ночь',[['48-01','Утро.'],['48-02','День.'],['48-03','Вечер.'],['48-04','Ночь.']]],
+ ['Времена года',[['48-05','Весна.'],['48-06','Лето.'],['48-07','Осень.'],['48-08','Зима.']]],
+ ['Цыплёнок',[['18-03','Сначала яйцо.'],['21-08','Потом цыплёнок.'],['04-06','А потом курочка.']]],
+ ['Бабочка',[['25-08','Сначала гусеница.'],['25-01','Потом бабочка.']]],
+ ['Варим суп',[['02-01','Берём морковку.'],['08-07','Варим в кастрюле.'],['19-01','Готов суп!']]],
+ ['Купание',[['14-04','Набираем ванну.'],['14-02','Моемся с мылом.'],['14-03','Вытираемся полотенцем.']]],
+ ['Чистим зубки',[['14-08','Берём щётку.'],['37-05','Чистим зубки.'],['11-08','Зубки чистые!']]],
+ ['Прогулка',[['37-09','Одеваемся.'],['15-04','Идём гулять.'],['29-01','Катаемся с горки!']]],
+ ['Ложимся спать',[['12-10','Надеваем пижаму.'],['13-03','Ложимся в кровать.'],['15-03','Спим.']]]];
+const GOES=[['Куда едет пожарная машина?','26-02','54-01','На пожарную станцию!'],['Куда едет скорая помощь?','26-01','54-02','В больницу!'],['Куда едет полицейская машина?','26-04','54-03','В полицию!'],['Куда летит самолёт?','05-04','54-05','В аэропорт!'],['Куда приезжает поезд?','05-03','54-06','На вокзал!'],['Куда приплывает корабль?','05-05','54-07','В порт!'],['Где останавливается автобус?','05-02','54-08','На остановке!'],['Куда едет экскаватор?','06-02','54-09','На стройку!'],['Куда едет трактор?','06-01','54-10','На ферму!'],['Куда едет мусоровоз?','26-03','54-11','На переработку!'],['Куда эвакуатор везёт машину?','26-05','54-12','В автосервис!'],['Куда едет фургон с посылками?','26-07','54-15','На почту!'],['Куда такси везёт маму?','05-09','54-16','Домой!']];
+const WORK=[['Где работает врач?','07-01','54-02','В больнице!'],['Где работает учитель?','41-07','54-13','В школе!'],['Где работает продавец?','41-05','54-14','В магазине!'],['Где работает ветеринар?','41-09','54-04','В ветклинике!'],['Где работает почтальон?','41-08','54-15','На почте!'],['Где работает пожарный?','41-04','54-01','На пожарной станции!'],['Где работает строитель?','41-02','54-09','На стройке!'],['Где работает пилот?','41-10','54-05','В аэропорту!']];
+const WEAR=[['32-03','Идёт дождь. Что наденем?',['53-01','53-02','53-03']],['32-04','Идёт снег. Что наденем?',['53-05','53-06','53-07','53-08']],['32-01','Жарко, светит солнышко. Что наденем?',['53-09','53-10','53-11','53-12']],['48-04','Ночь, пора спать. Что наденем?',['53-13','53-14']]];
+const STICK=['51-02','51-04','51-05','51-06','51-07','51-08','03-01','03-02','04-01','04-05','04-08','20-01','20-04','21-01','21-08','22-04','23-01','23-02','23-04','23-07','24-02','24-04','25-01','25-07','25-10','01-09','17-01','05-05','09-03','09-05','32-01','32-06','34-06','34-07','49-06','46-10'];
 const SECT={words:'Первые слова',count:'Считаем',read:'Читаем',think:'Думаем',create:'Творим',world:'Мой мир',lesson:'Занятие на сегодня'};
 const FIXED=['Привет, Майя! Давай поиграем!','Повторяем','Смотрим','Ищем','Угадываем','Цифры','Алфавит','Буквы','Найди букву','Что начинается на букву?','Большая и маленькая','Найди такую же картинку.','Найди такую же','Мемори','Найди две одинаковые картинки.','Что лишнее?','Что пропало?','Запомни картинки.','Закрой глазки!','Вот что пропало!','Чья это тень?','Чья тень?','Чья мама?','Кто что любит?','Большой и маленький','Кто большой?','Кто маленький?','Цвета','Фигуры','Посчитай','Сколько здесь?','Найди цифру','Корзинка','Покорми зайчика','Один и много','Где больше?','Где меньше?','Верно!','Посчитай ещё раз.','Посмотри на образец.','Посмотри ещё.','Всё верно!','Спасибо! Ням-ням!','Спасибо! Вкусно!','Покорми зайку','Лечим мишку','Автобус','Рисуем пальчиком!','Рисуем','Сыграем на пианино!','Пианино','Украсим полянку!','Штампики','Все пары найдены!','Ура! Занятие закончено! Ты молодец!','А теперь поиграем с мамой!','Зайка устал. Пора отдохнуть! Пока-пока!','Мои карточки',...PRAISE];
 
@@ -99,14 +144,19 @@ function allPhrases(){const P=new Set(FIXED);const add=(...a)=>a.flat().forEach(
  AB.split('').forEach((L,i)=>{add(LP.name(i),LP.find(i),LP.small(i));if(!NOSTART.includes(L))add(LP.starts(i));LW[i].forEach(it=>add(it.w))});
  FEED.forEach(f=>add(f[0],f[2]));add(DRINK);DOC.forEach(f=>add(f[0],f[3]));
  RIDERS.forEach(r=>STOPS.forEach(s=>add(BP.cmd(r,s))));STOPS.forEach(s=>add(BP.seat(s)));add(BP.go);
- MOMS.forEach(m=>add(`Где мама ${m[2]}?`));add('Половинки','Найди вторую половинку!','Разложи по домикам','Всё разложили!','Кто где живёт?','Сказки','Ещё сказку');SORTS.forEach(p=>add(p[4]));HOMES.forEach(h=>S(h[0]).items.forEach(it=>add(LIVE.q(it),LIVE.a(it,h))));TALES.forEach(t=>{add(t[0]);t[2].forEach(sc=>{if(sc.length==2)add(sc[1]);else add(sc[0],sc[3])})});EATS.forEach(e=>add(`Что любит ${e[1]}?`,e[3]));add(TASKS);
+ MOMS.forEach(m=>add(`Где мама ${m[2]}?`));add(EN_PRAISE,'Try again.','English','Русский');COLORS.forEach(c=>{add(CP2.all(c),CP2.not(c),CP2.done(c),CP2.name(c));c[4].forEach(id=>add(CP2.which(BYIMG[id])))});
+ SEQ.forEach(q=>{add(q[0]);q[1].forEach(x=>add(x[1]))});add('Что было сначала?','Что было раньше?','Что сначала?','Куда едет?','Кто где работает?','Найди цвет','Какого цвета?','Новая наклейка!','Альбом наклеек','Все наклейки собраны!','Посмотри ещё.');
+ GOES.concat(WORK).forEach(g=>add(g[0],g[3]));WEAR.forEach(w=>add(w[1]));add('Что наденем?');
+ add('Половинки','Найди вторую половинку!','Разложи по домикам','Всё разложили!','Кто где живёт?','Сказки','Ещё сказку');SORTS.forEach(p=>add(p[4]));HOMES.forEach(h=>S(h[0]).items.forEach(it=>add(LIVE.q(it),LIVE.a(it,h))));TALES.forEach(t=>{add(t[0]);t[2].forEach(sc=>{if(sc.length==2)add(sc[1]);else add(sc[0],sc[3])})});EATS.forEach(e=>add(`Что любит ${e[1]}?`,e[3]));add(TASKS);
  return [...P]}
-if(typeof document=='undefined'){W.ALL_PHRASES=allPhrases;return}
+function allEN(){const P=new Set(EN_PRAISE);P.add('Try again.');P.add('English');SETS.forEach(s=>{if(s.en)P.add(s.en);s.items.forEach(it=>{if(!it.en)return;ENP.lines(it).forEach(x=>P.add(x));P.add(ENP.q(it));P.add(ENP.no(it))})});return[...P]}
+if(typeof document=='undefined'){W.ALL_PHRASES=allPhrases;W.ALL_EN=allEN;return}
 
 /* ---------- настройки и хранилище ---------- */
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
-const DEF={rate:1,opts:2,limit:0,abc:'start',max:3,voice:'k',auto:4,hide:[]};
+const DEF={lang:'ru',rate:1,opts:2,limit:0,abc:'start',max:3,voice:'k',auto:4,hide:[]};
 let P={...DEF};try{P={...DEF,...JSON.parse(localStorage.getItem('mm-prefs')||'{}')}}catch{}
+LANG=P.lang||'ru';
 const save=()=>{try{localStorage.setItem('mm-prefs',JSON.stringify(P))}catch{}};
 let REC=[];try{REC=JSON.parse(localStorage.getItem('mm-rec')||'[]')}catch{}
 const remember=it=>{if(it.i==null)return;REC=[it.i,...REC.filter(x=>x!==it.i)].slice(0,40);try{localStorage.setItem('mm-rec',JSON.stringify(REC))}catch{}};
@@ -120,7 +170,7 @@ async function loadLocal(){try{for(const it of S('16').items){const b=await kv.g
 function buildMy(){MY.items=MYRAW.map((c,k)=>{const src=URL.createObjectURL(c.img);if(c.snd)OWN[c.w]=URL.createObjectURL(c.snd);return{w:c.w,src,set:MY,img:'my'+k,id:c.id}})}
 
 /* ---------- звук ---------- */
-const VOICE=W.VOICE||{};const MISS=W.MISS=new Set();
+const VOICE=Object.assign({},W.VOICE||{},W.VOICE_EN||{});const MISS=W.MISS=new Set();
 const au=new Audio();au.preload='auto';try{au.preservesPitch=true}catch{}
 let TTS=null,seq=0,tmr=0,LAST=null;
 try{W.claude?.use?.('tts').then(t=>TTS=t,()=>{})}catch{}
@@ -156,7 +206,7 @@ const tiles=(arr)=>`<div class=grid>${arr.map(([a,v,img,t])=>`<button class=tile
 function party(big){const d=document.createElement('div');d.className='party';const C=['#e8453c','#ffc83d','#1f7a6f','#5aa9ff','#ff8fc2','#8e5bd8'];
  d.innerHTML=Array.from({length:big?60:28},()=>`<i style="left:${Math.random()*100}%;background:${R(C)};animation-delay:${Math.random()*.4}s"></i>`).join('')+im('51-02','jump');document.body.append(d);setTimeout(()=>d.remove(),1900)}
 function bounce(el){if(!el)return;el.classList.remove('bounce');void el.offsetWidth;el.classList.add('bounce')}
-function win(lines,next,big,label){fx('win');party(big);say(lines);AGAIN=next;const m=$('#msg');if(m)m.innerHTML=LESSON?`<button class=go data-a=lnext>Дальше ${im('34-06')}</button>`:next?`<button class=go data-a=again>${label||'Ещё'}</button>`:''}
+function win(lines,next,big,label){if(!LESSON){WINS++;try{localStorage.setItem('mm-wins',WINS)}catch{};if(WINS%10==0)setTimeout(award,2200)}fx('win');party(big);say(lines);AGAIN=next;const m=$('#msg');if(m)m.innerHTML=LESSON?`<button class=go data-a=lnext>Дальше ${im('34-06')}</button>`:next?`<button class=go data-a=again>${label||'Ещё'}</button>`:''}
 ACT.again=()=>AGAIN&&AGAIN();ACT.back=()=>BACK&&BACK();ACT.rep=()=>LAST&&say(LAST);
 ACT.home=()=>{LESSON=null;home()};
 
@@ -164,9 +214,12 @@ ACT.home=()=>{LESSON=null;home()};
 let A=null;
 function ask(c){A={...c,miss:0,done:0};const o=c.opts;
  show(c.t,(c.top||'')+`<div class="opts n${o.length}">${o.map((x,i)=>`<button class="opt ${x.c||''}" data-a=pick data-v=${i}>${x.html}</button>`).join('')}</div><div id=msg></div>`,c.back);say(c.q)}
-ACT.pick=(i,el)=>{if(!A||A.done)return;const o=A.opts[i];
+ACT.pick=(i,el)=>{if(!A||A.done)return;const o=A.opts[i];if(A.track&&!A.tracked){A.tracked=1;stat(A.track,!!o.ok)}
  if(!o.ok){fx('no');el.classList.remove('shake');void el.offsetWidth;el.classList.add('shake');say([].concat(o.no||'Посмотри ещё.',A.q));if(++A.miss>=2)$$('.opt')[A.opts.findIndex(x=>x.ok)]?.classList.add('hint');return}
  A.done=1;el.classList.add('ok');A.onWin?.();win(A.yes,A.next,0,A.nextLabel)};
+let STAT={};try{STAT=JSON.parse(localStorage.getItem('mm-stat')||'{}')}catch{}
+function stat(it,ok){if(it.i==null)return;const k=LANG+it.i,v=STAT[k]||[0,0,0,1];v[0]++;ok?v[1]++:v[2]++;v[3]=ok?1:0;STAT[k]=v;try{localStorage.setItem('mm-stat',JSON.stringify(STAT))}catch{}}
+const known=it=>{const v=STAT[LANG+it.i];return v&&v[1]>=2&&v[3]&&v[1]/v[0]>=.75},confused=it=>{const v=STAT[LANG+it.i];return v&&(v[3]==0||v[2]>v[1])};
 const nOpts=(max)=>Math.min(P.opts,max);
 
 /* ---------- главный экран ---------- */
@@ -175,24 +228,25 @@ function home(){stop();clearInterval(AUTO);if(restCheck())return;BACK=null;
  $('#app').innerHTML=`<div class=home><div class=hero><h1>Майкин<br>мир</h1><button data-a=hi aria-label="Зайка Буся">${im('51-02')}</button></div>
  <button class=today data-a=lesson>${im('34-06')}<span>Занятие на сегодня</span></button>
  <div class=sec>${S6.map(([k,img])=>`<button class=tile data-a=sec data-v=${k}>${im(img)}<span>${SECT[k]}</span></button>`).join('')}</div>
- <button class=hold data-hold><i></i><span>Для взрослых: нажмите и держите</span></button></div>`}
+ <div class=row style="margin:4px 0"><button data-a=album style="flex:0 1 auto;display:flex;gap:8px;align-items:center">${im('34-07')}<span>Мои наклейки: ${STK.length}</span></button></div><button class=hold data-hold><i></i><span>Для взрослых: нажмите и держите</span></button></div>`}
 ACT.hi=(v,el)=>{bounce(el);say('Привет, Майя! Давай поиграем!')};
 ACT.sec=k=>({words,count,read,think,create,world})[k]();
 
 /* ---------- первые слова ---------- */
 const visible=()=>GROUPS.map(g=>({t:g.t,sets:g.sets.filter(s=>!P.hide.includes(s.id))})).filter(g=>g.sets.length);
 function words(){const my=MY.items.length?`<div class=lbl>Моё</div>`+tiles([['set','my',pic(MY.items[0]),MY.t]]):'';
- show(SECT.words,`<div class=row><button class=go data-a=repeat>${im('51-04')} Повторяем</button></div>`+my+visible().map(g=>`<div class=lbl>${esc(g.t)}</div>`+tiles(g.sets.map(s=>['set',s.i,pic(s.items[0]),s.t]))).join(''),home);say(SECT.words)}
+ show(SECT.words,`<div class=row><button class=go data-a=repeat>${im('51-04')} Повторяем</button><button class=go data-a=lang style="background:${LANG=='en'?'#3a5bd8':'var(--teal)'};border-color:transparent">${LANG=='en'?'English → Русский':'Русский → English'}</button></div>`+my+visible().map(g=>`<div class=lbl>${esc(g.t)}</div>`+tiles(g.sets.map(s=>['set',s.i,pic(s.items[0]),LANG=='en'&&s.en?s.en:s.t]))).join(''),home);say(LANG=='en'?'English':SECT.words)}
+ACT.lang=()=>{P.lang=LANG=LANG=='en'?'ru':'en';save();words()};
 const setOf=v=>v==='my'?MY:SETS[v];
 ACT.set=v=>setMenu(setOf(v));
-function setMenu(s){const k=s===MY?'my':s.i,snd=s.items.filter(x=>x.snd).length>=2;
+function setMenu(s){const k=s===MY?'my':s.i,snd=LANG!='en'&&s.items.filter(x=>x.snd).length>=2;
  show(s.t,`<div class=thumbs>${s.items.map((it,j)=>`<button data-a=open data-v=${j}>${pic(it)}</button>`).join('')}</div>
- <div class=row><button class=go data-a=look data-v=${k}>Смотрим</button><button class=go data-a=find data-v=${k}>Ищем</button>${snd?`<button class=go data-a=guess data-v=${k}>Угадываем</button>`:''}</div>`,words);CUR=s;say(s.t)}
+ <div class=row><button class=go data-a=look data-v=${k}>Смотрим</button><button class=go data-a=find data-v=${k}>Ищем</button>${snd?`<button class=go data-a=guess data-v=${k}>Угадываем</button>`:''}</div>`,words);CUR=s;say(LANG=='en'&&s.en?s.en:s.t)}
 let CUR=null,CV={};
 ACT.open=j=>cards(CUR,j);ACT.look=v=>cards(setOf(v),0);
 function cards(s,pos){CV={s,pos,taps:0,seen:0,auto:false};card()}
 function card(){const {s,pos}=CV,it=s.items[pos];CV.taps=0;remember(it);
- show(s.t,`<button class=card data-a=tap>${pic(it)}<b>${esc(it.w)}</b>${it.set?.mode=='p'?`<small>${esc(it.l1)}</small>`:''}</button>
+ show(LANG=='en'&&s.en?s.en:s.t,`<button class=card data-a=tap>${pic(it)}<b>${esc(LANG=='en'&&it.en?it.en:it.w)}</b>${LANG=='en'&&it.en?`<small>${esc(it.w)}</small>`:it.set?.mode=='p'?`<small>${esc(it.l1)}</small>`:''}</button>
  <div class=row><button class=arr data-a=cm data-v=-1 aria-label="Предыдущая">‹</button><button data-a=auto>${CV.auto?'Стоп':'Листать само'}</button><button class=arr data-a=cm data-v=1 aria-label="Следующая">›</button></div><div id=msg></div>`,LESSON?null:()=>setMenu(s),CV.auto);
  say(PH.name(it));swipe($('.card'),d=>ACT.cm(d));
  if(LESSON&&++CV.seen>=5)$('#msg').innerHTML=`<button class=go data-a=lnext>Дальше ${im('34-06')}</button>`}
@@ -201,15 +255,15 @@ ACT.cm=d=>{const n=CV.s.items.length;CV.pos=(CV.pos+d+n)%n;if(LESSON)CV.seen=CV.
 ACT.auto=()=>{CV.auto=!CV.auto;clearInterval(AUTO);if(CV.auto)AUTO=setInterval(()=>ACT.cm(1),P.auto*1000);card()};
 let SWIPED=0;function swipe(el,f){if(!el)return;let x0=null;el.addEventListener('pointerdown',e=>x0=e.clientX);el.addEventListener('pointerup',e=>{if(x0==null)return;const dx=e.clientX-x0;x0=null;if(Math.abs(dx)>60){SWIPED=1;setTimeout(()=>SWIPED=0,80);f(dx<0?1:-1)}})}
 function findIn(s,back,last){const pool=s.items,t=R(pool.filter(x=>x!==last)||pool),o=mix([t,...pick(pool,nOpts(pool.length)-1,[t])]);
- ask({t:s.t,q:PH.q(t),opts:o.map(x=>({html:pic(x),ok:x===t,no:PH.no(x)})),yes:PH.yes(t,R(PRAISE)),next:()=>findIn(s,back,t),back})}
+ ask({t:s.t,q:PH.q(t),opts:o.map(x=>({html:pic(x),ok:x===t,no:PH.no(x)})),yes:PH.yes(t,PR()),next:()=>findIn(s,back,t),back,track:t})}
 ACT.find=v=>{const s=setOf(v);findIn(s,()=>setMenu(s))};
 function guess(s,back,last){const pool=s.items.filter(x=>x.snd),t=R(pool.filter(x=>x!==last)),o=mix([t,...pick(s.items,nOpts(s.items.length)-1,[t])]);
- ask({t:s.t,q:PH.sq(t),opts:o.map(x=>({html:pic(x),ok:x===t,no:PH.no(x)})),yes:[R(PRAISE),t.l1],next:()=>guess(s,back,t),back})}
+ ask({t:s.t,q:PH.sq(t),opts:o.map(x=>({html:pic(x),ok:x===t,no:PH.no(x)})),yes:[R(PRAISE),t.l1],next:()=>guess(s,back,t),back,track:t})}
 ACT.guess=v=>{const s=setOf(v);guess(s,()=>setMenu(s))};
 ACT.repeat=()=>repeat();
 function repeat(){let pool=REC.map(i=>ITEMS[i]).filter(it=>it&&it.set.mode=='n'&&!P.hide.includes(it.set.id));if(pool.length<4)pool=R(nounSets()).items;
- const t=R(pool),o=mix([t,...pick(pool,nOpts(pool.length)-1,[t])]);
- ask({t:'Повторяем',q:PH.q(t),opts:o.map(x=>({html:pic(x),ok:x===t,no:PH.no(x)})),yes:PH.yes(t,R(PRAISE)),next:repeat,back:words})}
+ const hard=ITEMS.filter(it=>it.set.mode=='n'&&confused(it));const t=hard.length&&Math.random()<.6?R(hard):R(pool),o=mix([t,...pick(pool.filter(x=>x.set===t.set).length>=3?pool.filter(x=>x.set===t.set):t.set.items,nOpts(10)-1,[t])]);
+ ask({t:'Повторяем',q:PH.q(t),opts:o.map(x=>({html:pic(x),ok:x===t,no:PH.no(x)})),yes:PH.yes(t,PR()),next:repeat,back:words,track:t})}
 
 /* ---------- считаем ---------- */
 const mini=(id,n,x='')=>`<span class=mini>${Array.from({length:n},()=>im(id)).join('')}${x}</span>`;
@@ -278,7 +332,7 @@ function lsmall(){const ls=letters(),L=R(ls),i=AB.indexOf(L),o=mix([L,...pick(ls
  ask({t:'Большая и маленькая',top:`<div class=ask><span class=num>${L}</span></div>`,q:LP.small(i),opts:o.map(x=>({html:`<span class=num style="color:var(--teal)">${x.toLowerCase()}</span>`,ok:x==L,no:'Посмотри ещё.'})),yes:[R(PRAISE),LP.name(i)],next:lsmall,back:read})}
 
 /* ---------- думаем ---------- */
-function think(){show(SECT.think,tiles([['same','',im('09-03'),'Найди такую же'],['memo',2,im('51-08'),'Мемори'],['odd','',im('01-01'),'Что лишнее?'],['gone','',im('52-07'),'Что пропало?'],['shadow','',im('23-01','shadow'),'Чья тень?'],['moms','',im('21-01'),'Чья мама?'],['eats','',im('03-06'),'Кто что любит?'],['bigsm','',im('38-01'),'Большой и маленький'],['halves','',im('23-02'),'Половинки'],['sort','',im('01-01'),'Разложи по домикам'],['homes','',im('47-05'),'Кто где живёт?'],['set',S('33').i,im('33-01'),'Цвета'],['set',S('34').i,im('34-03'),'Фигуры']]),home);say(SECT.think)}
+function think(){show(SECT.think,tiles([['same','',im('09-03'),'Найди такую же'],['memo',2,im('51-08'),'Мемори'],['odd','',im('01-01'),'Что лишнее?'],['gone','',im('52-07'),'Что пропало?'],['shadow','',im('23-01','shadow'),'Чья тень?'],['moms','',im('21-01'),'Чья мама?'],['eats','',im('03-06'),'Кто что любит?'],['bigsm','',im('38-01'),'Большой и маленький'],['seq','',im('48-05'),'Что сначала?'],['halves','',im('23-02'),'Половинки'],['sort','',im('01-01'),'Разложи по домикам'],['homes','',im('47-05'),'Кто где живёт?'],['colfind','',im('33-01'),'Найди цвет'],['paint','',im('33-03'),'Какого цвета?'],['set',S('33').i,im('33-04'),'Цвета'],['set',S('34').i,im('34-03'),'Фигуры']]),home);say(SECT.think)}
 ACT.same=()=>same();
 function same(){const s=R(nounSets()),t=R(s.items),o=mix([t,...pick(s.items,nOpts(s.items.length)-1,[t])]);
  ask({t:'Найди такую же',top:`<div class=ask>${pic(t)}</div>`,q:'Найди такую же картинку.',opts:o.map(x=>({html:pic(x),ok:x===t,no:PH.no(x)})),yes:PH.yes(t,R(PRAISE)),next:same,back:LESSON?null:think})}
@@ -332,7 +386,7 @@ ACT.stamps=()=>{const ST=['34-06','34-07','46-06','25-01','25-07','32-01','46-08
  ACT.sclr=()=>{m.innerHTML='';fx('pop')}};
 
 /* ---------- мой мир ---------- */
-function world(){show(SECT.world,tiles([['feed',0,im('15-01'),'Покорми зайку'],['doc',0,im('51-06'),'Лечим мишку'],['bus','',im('05-02'),'Автобус'],['tales','',im('51-02'),'Сказки']]),home);say(SECT.world)}
+function world(){show(SECT.world,tiles([['feed',0,im('15-01'),'Покорми зайку'],['doc',0,im('51-06'),'Лечим мишку'],['bus','',im('05-02'),'Автобус'],['wear','',im('53-05'),'Что наденем?'],['goes','',im('26-02'),'Куда едет?'],['work','',im('41-04'),'Кто где работает?'],['tales','',im('51-02'),'Сказки']]),home);say(SECT.world)}
 ACT.feed=()=>feed();
 function feed(last){const f=R(FEED.filter(x=>x!==last)),[q,a,hint]=f,o=mix([a,...pick(FEED.filter(x=>x!==f),2).map(x=>x[1])]);
  ask({t:'Покорми зайку',top:`<div class=scene><img src="img/kitchen.webp" alt="Зайка на кухне"><div class=plate></div></div>`,q,opts:o.map(x=>({html:im(x),ok:x==a,no:[PH.no(BYIMG[x]),hint]})),yes:[q.startsWith('Зайка хочет пить')?DRINK:'Спасибо! Вкусно!'],onWin:()=>{$('.plate').innerHTML=im(a)},next:()=>feed(f),back:LESSON?null:world})}
@@ -382,12 +436,46 @@ function tale(){const [name,,sc]=TALES[TL.i],s=sc[TL.k],end=TL.k==sc.length-1,ba
  const [q,a,others,yes,hero]=s,o=mix([a,...others]);
  ask({t:name,top:`<div class=ask>${im(hero||TALES[TL.i][1])}</div><p class=story>${esc(q)}</p>`,q,opts:o.map(x=>({html:im(x),ok:x==a,no:[PH.no(BYIMG[x]),q]})),yes:[yes],next:()=>ACT.tnext(),nextLabel:'Дальше',back})}
 ACT.tnext=()=>{TL.k++;tale()};
+/* ---------- цвета ---------- */
+let CF={};ACT.colfind=()=>colfind();
+function colfind(){const c=R(COLORS),yes=pick(c[4],3),no=pick(COLORS.filter(x=>x!==c).flatMap(x=>x[4]),3,c[4]),all=mix([...yes,...no]);CF={c,yes,got:0};
+ show('Найди цвет',`<div class=ask><span class=swatch style="background:${c[3]}"></span></div><div class="opts n3">${all.map(id=>`<button class=opt data-a=cf data-v="${id}">${im(id)}</button>`).join('')}</div><div id=msg></div>`,think);say(CP2.all(c))}
+ACT.cf=(id,el)=>{if(CF.got>=3||el.classList.contains('ok'))return;if(!CF.yes.includes(id)){fx('no');el.classList.remove('shake');void el.offsetWidth;el.classList.add('shake');say([CP2.not(CF.c),CP2.all(CF.c)]);return}
+ el.classList.add('ok');fx('pop');if(++CF.got==3)win([CP2.done(CF.c),R(PRAISE)],colfind);else say(BYIMG[id].w)};
+const mask=id=>{const [t,k]=id.split('-'),[cols,rows]=W.SPR[t],i=+k-1,x=i%cols,y=Math.floor(i/cols),pos=`${cols>1?x/(cols-1)*100:0}% ${rows>1?y/(rows-1)*100:0}%`,sz=`${cols*100}% ${rows*100}%`;return`-webkit-mask-image:url(img/s${t}.webp);mask-image:url(img/s${t}.webp);-webkit-mask-size:${sz};mask-size:${sz};-webkit-mask-position:${pos};mask-position:${pos};-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat`};
+let PT={};ACT.paint=()=>paint();
+function paint(last){const c=R(COLORS),id=R(c[4].filter(x=>x!==last)),it=BYIMG[id];PT={c,id,done:0};
+ show('Какого цвета?',`<div class=ask><span class="pic paint" style="${mask(id)};background-color:#d9d2c3"></span></div><div class=pal>${COLORS.map((x,i)=>`<button style="background:${x[3]}" data-a=pc data-v=${i} aria-label="${x[1]}"></button>`).join('')}</div><div id=msg></div>`,think);say(CP2.which(it))}
+ACT.pc=(i,el)=>{if(PT.done)return;const c=COLORS[i],p=$('.paint');p.style.backgroundColor=c[3];bounce(p);
+ if(c!==PT.c){fx('no');say(['Посмотри ещё.',CP2.which(BYIMG[PT.id])]);return}
+ PT.done=1;setTimeout(()=>{$('.ask').innerHTML=im(PT.id)},700);win([CP2.name(c),R(PRAISE)],()=>paint(PT.id))};
+/* ---------- что сначала ---------- */
+let SQ={};ACT.seq=()=>seq_();
+function seq_(last){const q=R(SEQ.filter(x=>x!==last)),cards=mix(q[1].map((x,i)=>i));SQ={q,k:0};
+ show('Что сначала?',`<p class=story>${esc(q[0])}</p><div class=slots style="grid-template-columns:repeat(${q[1].length},minmax(0,1fr))">${q[1].map((_,i)=>`<div class=slot data-n="${i+1}"></div>`).join('')}</div>
+ <div class=opts style="grid-template-columns:repeat(${q[1].length},minmax(0,1fr))">${cards.map(i=>`<button class=opt data-a=sq data-v=${i}>${im(q[1][i][0])}</button>`).join('')}</div><div id=msg></div>`,think);say('Что было сначала?')}
+ACT.sq=(i,el)=>{const {q}=SQ;if(SQ.k>=q[1].length||el.style.visibility=='hidden')return;if(i!==SQ.k){fx('no');el.classList.remove('shake');void el.offsetWidth;el.classList.add('shake');say('Что было раньше?');return}
+ $$('.slot')[SQ.k].innerHTML=im(q[1][i][0]);el.style.visibility='hidden';fx('pop');SQ.k++;
+ if(SQ.k==q[1].length)win([q[1][i][1],R(PRAISE)],()=>seq_(q));else say(q[1][i][1])};
+/* ---------- куда едет, кто где работает ---------- */
+function pairGame(list,title,last,back){const g=R(list.filter(x=>x!==last)),o=mix([g[2],...pick([...new Set(list.map(x=>x[2]))],2,[g[2]])]);
+ ask({t:title,top:`<div class=ask>${im(g[1])}</div>`,q:g[0],opts:o.map(x=>({html:im(x),ok:x==g[2],no:PH.no(BYIMG[x])})),yes:[g[3],R(PRAISE)],next:()=>pairGame(list,title,g,back),back:world})}
+ACT.goes=()=>pairGame(GOES,'Куда едет?');
+ACT.wear=()=>wear();
+function wear(last){const w=R(WEAR),a=R(w[2].filter(x=>x!==last)),o=mix([a,...pick(WEAR.filter(x=>x!==w).flatMap(x=>x[2]),2)]),it=BYIMG[a];
+ ask({t:'Что наденем?',top:`<div class=ask>${im(w[0])}</div>`,q:w[1],opts:o.map(x=>({html:im(x),ok:x==a,no:PH.no(BYIMG[x])})),yes:[PH.no(it),it.l1],next:()=>wear(a),back:world})}ACT.work=()=>pairGame(WORK,'Кто где работает?');
+/* ---------- наклейки ---------- */
+let STK=[],WINS=0;try{STK=JSON.parse(localStorage.getItem('mm-stk')||'[]');WINS=+localStorage.getItem('mm-wins')||0}catch{}
+function award(){const left=STICK.filter(x=>!STK.includes(x));if(!left.length)return;const id=R(left);STK.push(id);try{localStorage.setItem('mm-stk',JSON.stringify(STK))}catch{}
+ const d=document.createElement('div');d.className='sticker';d.innerHTML=`<div><h2>Новая наклейка!</h2>${im(id)}<button class=go data-a=stclose>Ура!</button></div>`;document.body.append(d);party(true);fx('win');setTimeout(()=>say('Новая наклейка!'),300)}
+ACT.stclose=()=>$('.sticker')?.remove();
+ACT.album=()=>{show('Альбом наклеек',`<p style="text-align:center;margin:0 0 8px">Собрано ${STK.length} из ${STICK.length}</p><div class=album>${STICK.map(id=>`<div class="${STK.includes(id)?'':'no'}">${im(id)}</div>`).join('')}</div>`,home);say('Альбом наклеек')};
 /* ---------- занятие на сегодня ---------- */
 function lbar(){return`<div class=lbar>${LESSON.steps.map((_,i)=>`<i class="${i<LESSON.i?'d':i==LESSON.i?'c':''}"></i>`).join('')}</div>`}
 ACT.lesson=()=>{const as=S(R(['03','04','23','20'])),snd=SETS.filter(s=>s.items.filter(x=>x.snd).length>=3&&ANIMALS.includes(s.id));
  LESSON={i:0,steps:[()=>cards(as,0),()=>guess(R(snd)),()=>guess(R(snd)),()=>ctap(COUNT[0],3),()=>findIn(S('33')),()=>shadow(),()=>feed(),()=>mama()]};LESSON.steps[0]()};
 ACT.lnext=()=>{if(!LESSON)return home();LESSON.i++;if(LESSON.i<LESSON.steps.length)return LESSON.steps[LESSON.i]();
- const L=LESSON;LESSON=null;show('Занятие на сегодня',`<div class=ask>${im('51-02')}</div><h2 style="text-align:center;font-size:30px;margin:6px 0">Ура! Занятие закончено!</h2><div class=row><button class=go data-a=home>На главную</button></div>`);party(true);fx('win');say('Ура! Занятие закончено! Ты молодец!')};
+ const L=LESSON;LESSON=null;show('Занятие на сегодня',`<div class=ask>${im('51-02')}</div><h2 style="text-align:center;font-size:30px;margin:6px 0">Ура! Занятие закончено!</h2><div class=row><button class=go data-a=home>На главную</button></div>`);party(true);fx('win');say('Ура! Занятие закончено! Ты молодец!');setTimeout(award,2600)};
 function mama(){const t=R(TASKS);show('Играем с мамой',`<div class=ask>${im('51-02')}</div><h2 style="text-align:center;font-size:clamp(24px,6vw,34px);margin:6px 0">${esc(t)}</h2><div class=row><button class=go data-a=mdone>Сделали!</button></div><div id=msg></div>`);say(['А теперь поиграем с мамой!',t])}
 ACT.mdone=()=>win([R(PRAISE)]);
 
@@ -419,6 +507,7 @@ function parent(y=0){BACK=home;stop();
  <h2>Мои карточки</h2><p>Своя карточка: фото любимой игрушки, питомца или вещи. Озвучка — ваш аудиофайл (например, запись с диктофона) или голос устройства.</p>
  <div class=add><input type=text id=mw placeholder="Название, например: Зайка Пуша" maxlength=40><label>Фото: <input type=file id=mi accept="image/*"></label><label>Звук (необязательно): <input type=file id=ms accept="audio/*"></label><button class=go data-a=addcard>Добавить карточку</button><p id=mm></p></div>
  <div class=fam style="margin-top:10px">${MY.items.map((it,k)=>`<div style="text-align:center">${pic(it)}<b>${esc(it.w)}</b><br><button data-a=delcard data-v=${k} style="min-height:40px;font-size:14px">Удалить</button></div>`).join('')}</div>
+ ${progress()}
  <h2>Темы карточек</h2><p>Зачёркнутые темы скрыты от ребёнка. Нажмите, чтобы скрыть или вернуть.</p>
  ${GROUPS.map(g=>`<p class=lbl>${esc(g.t)}</p><div class=chips>${g.sets.map(s=>`<button class="${P.hide.includes(s.id)?'off':''}" data-a=hide data-v="${s.id}">${esc(s.t)}</button>`).join('')}</div>`).join('')}
  <h2>Что подходит по возрасту</h2>
@@ -429,6 +518,11 @@ function parent(y=0){BACK=home;stop();
  <tr><td>Логика</td><td>Найди такую же, тени</td><td>Мемори, чья мама, что лишнее</td><td>Что пропало, мемори на 4 пары</td></tr></table></div>
  <p style="color:#7a6440;font-size:14px;margin-top:20px">Настройки, фото и свои карточки хранятся только в этом браузере на этом устройстве.</p>
  <div class=row><button class=go data-a=home>Вернуться к игре</button></div></div>`;scrollTo(0,y)}
+function progress(){const its=ITEMS.filter(it=>STAT[LANG+it.i]),k=its.filter(known),c=its.filter(it=>!known(it)&&confused(it)),chip=it=>`<span class=pchip>${pic(it)}${esc(LANG=='en'&&it.en?it.en:it.w)}</span>`;
+ return`<h2>Прогресс${LANG=='en'?' (English)':''}</h2><p>Встречались в играх: ${its.length} слов. Учитываются «Ищем», «Угадываем», «Повторяем» и занятие.</p>
+ <p class=lbl>Узнаёт: ${k.length}</p><div class=pchips>${k.map(chip).join('')||'<span>пока нет</span>'}</div><p class=lbl>Путает: ${c.length}</p><div class=pchips>${c.map(chip).join('')||'<span>пока нет</span>'}</div>
+ <p>Слова, которые Майя путает, чаще попадаются в «Повторяем».</p>${its.length?'<button data-a=resetstat>Сбросить прогресс</button>':''}`}
+ACT.resetstat=()=>{STAT={};try{localStorage.removeItem('mm-stat')}catch{};parent(scrollY)};
 ACT.test=()=>say('Привет, Майя! Давай поиграем!');
 ACT.unphoto=async()=>{for(const w of Object.keys(PHOTO)){await kv.set('photo:'+w,undefined).catch(()=>{});delete PHOTO[w]}parent(scrollY)};
 document.addEventListener('change',async e=>{const w=e.target.dataset?.photo;if(!w||!e.target.files[0])return;const b=e.target.files[0];PHOTO[w]=URL.createObjectURL(b);try{await kv.set('photo:'+w,b)}catch{}parent(scrollY)});
