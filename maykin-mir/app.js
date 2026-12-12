@@ -211,18 +211,19 @@ const mini=(id,n,x='')=>`<span class=mini>${Array.from({length:n},()=>im(id)).jo
 function count(){show(SECT.count,tiles([['ctap','',mini('01-01',3,'<b>1 2 3</b>'),'Посчитай'],['how','',mini('09-08',2,'<b>?</b>'),'Сколько здесь?'],['digits',1,`<span class="num tnum">123</span>`,'Цифры'],['fdig','',`<span class="num tnum">5</span>`,'Найди цифру'],['basket','',mini('52-05',1,'<b>+ 2</b>'),'Корзинка'],['carrot','',mini('02-01',3,'<b>3</b>'),'Покорми зайчика'],['onemany','',`<span class="mini duo"><i>${im('04-08')}</i><i>${Array.from({length:4},()=>im('04-08')).join('')}</i></span>`,'Один и много'],['moreless','',`<span class="mini duo"><i>${Array.from({length:2},()=>im('25-01')).join('')}</i><i>${Array.from({length:4},()=>im('25-01')).join('')}</i></span>`,'Где больше?']])+
  `<p class=lbl>Считаем до: <span class=seg style="display:inline-flex">${[3,5,10].map(n=>`<button class="${P.max==n?'on':''}" data-a=max data-v=${n}>${n}</button>`).join('')}</span></p>`,home);say(SECT.count)}
 ACT.max=n=>{P.max=n;save();count()};
+const SZ=()=>P.max<=3?'27%':P.max<=5?'21%':'17%';
 const rn=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
 ACT.ctap=()=>ctap();
 let CT={};
 function ctap(c=R(COUNT),n=rn(1,Math.min(P.max,6))){CT={c,n,k:0};
- show('Посчитай',`<div class=things>${Array.from({length:n},()=>`<button data-a=ct>${im(c.img)}</button>`).join('')}</div><div id=msg></div>`,LESSON?null:count);say(CP.count(c))}
+ show('Посчитай',`<div class="things stage" style="--sz:${SZ()}">${Array.from({length:n},()=>`<button data-a=ct>${im(c.img)}</button>`).join('')}</div><div id=msg></div>`,LESSON?null:count);say(CP.count(c))}
 ACT.ct=(v,el)=>{if(el.classList.contains('done')||CT.k>=CT.n)return;CT.k++;el.classList.add('done');el.dataset.n=CT.k;bounce(el);fx('tap');
  if(CT.k==CT.n)win([CP.n(CT.k),CP.total(CT.c,CT.n)],()=>ctap());else say(CP.n(CT.k))};
 ACT.how=()=>how();
 function how(last){const c=R(COUNT),n=rn(1,P.max),nums=mix([n,...pick(Array.from({length:P.max},(_,i)=>i+1),2,[n])]);
- ask({t:'Сколько здесь?',top:`<div class=things>${Array.from({length:n},()=>im(c.img)).join('')}</div>`,q:CP.how(c),opts:nums.map(x=>({html:`<span class=num>${x}</span>`,ok:x==n,no:'Посчитай ещё раз.'})),yes:['Верно!',CP.n(n)],next:how,back:count})}
+ ask({t:'Сколько здесь?',top:`<div class="things stage" style="--sz:${SZ()}">${Array.from({length:n},()=>im(c.img)).join('')}</div>`,q:CP.how(c),opts:nums.map(x=>({html:`<span class=num>${x}</span>`,ok:x==n,no:'Посчитай ещё раз.'})),yes:['Верно!',CP.n(n)],next:how,back:count})}
 ACT.digits=n=>digit(+n||0);
-function digit(n){CT={n,k:0};show('Цифры',`<div style="text-align:center"><button class=letter data-a=dsay>${n}</button></div><div class=things>${Array.from({length:n},()=>`<button data-a=dstar>${im('34-06')}</button>`).join('')||'<p>Ноль — ничего нет.</p>'}</div>
+function digit(n){CT={n,k:0};show('Цифры',`<div style="text-align:center"><button class=letter data-a=dsay>${n}</button></div><div class="things stage" style="--sz:17%">${Array.from({length:n},()=>`<button data-a=dstar>${im('34-06')}</button>`).join('')||'<p>Ноль — ничего нет.</p>'}</div>
  <div class=row><button class=arr data-a=dm data-v=-1>‹</button><button class=arr data-a=dm data-v=1>›</button></div>`,count);say(CP.n(n));swipe($('.letter'),d=>ACT.dm(d))}
 ACT.dsay=()=>say(CP.n(CT.n));ACT.dm=d=>digit((CT.n+d+11)%11);
 ACT.dstar=(v,el)=>{if(el.classList.contains('done'))return;CT.k++;el.classList.add('done');el.dataset.n=CT.k;bounce(el);fx('tap');say(CP.n(CT.k))};
@@ -240,10 +241,10 @@ function carrot(n=rn(1,Math.min(P.max,5))){CT={n,k:0};
 ACT.cr=(v,el)=>{if(CT.k>=CT.n)return;el.style.visibility='hidden';CT.k++;$('#bn').textContent=CT.k;bounce($('.ask .pic'));fx('pop');
  if(CT.k==CT.n)win([CP.n(CT.k),'Спасибо! Ням-ням!'],()=>carrot());else say(CP.n(CT.k))};
 ACT.onemany=()=>onemany();
-function onemany(){const c=R(COUNT),one=Math.random()<.5,m=rn(3,5),g=k=>`<div class=things style="margin:0">${Array.from({length:k},()=>im(c.img)).join('')}</div>`;
+function onemany(){const c=R(COUNT),one=Math.random()<.5,m=rn(3,5),g=k=>`<div class="things box">${Array.from({length:k},()=>im(c.img)).join('')}</div>`;
  const o=mix([{html:g(1),ok:one},{html:g(m),ok:!one}]);ask({t:'Один и много',q:one?CP.one(c):CP.many(c),opts:o,yes:[R(PRAISE)],next:onemany,back:count})}
 ACT.moreless=()=>moreless();
-function moreless(){const c=R(COUNT),a=rn(1,4),b=a+rn(1,2),more=Math.random()<.5,g=k=>`<div class=things style="margin:0">${Array.from({length:k},()=>im(c.img)).join('')}</div>`;
+function moreless(){const c=R(COUNT),a=rn(1,4),b=a+rn(1,2),more=Math.random()<.5,g=k=>`<div class="things box">${Array.from({length:k},()=>im(c.img)).join('')}</div>`;
  const o=mix([{html:g(a),ok:!more},{html:g(b),ok:more}]);ask({t:more?'Где больше?':'Где меньше?',q:more?'Где больше?':'Где меньше?',opts:o,yes:[R(PRAISE)],next:moreless,back:count})}
 
 /* ---------- читаем ---------- */
