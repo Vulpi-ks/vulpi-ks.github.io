@@ -64,7 +64,12 @@ const LP={name:i=>`Буква ${LN[i]}.`,find:i=>`Где буква ${LN[i]}?`,s
 const NOSTART=['Ъ','Ы','Ь','Й','Ё'];
 
 /* ---------- игры: данные ---------- */
-const FEED=[['Дай зайке морковку.','02-01',['01-01','02-02'],'Морковка оранжевая.'],['Дай зайке яблоко.','01-01',['02-01','01-03'],'Яблоко красное и круглое.'],['Дай зайке огурец.','02-02',['01-01','01-03'],'Огурец зелёный и длинный.'],['Дай зайке банан.','01-03',['01-02','02-01'],'Банан жёлтый и длинный.'],['Дай зайке капусту.','02-06',['02-03','01-05'],'Капуста зелёная и круглая.'],['Дай зайке клубнику.','17-01',['01-09','02-04'],'Клубника красная.']];
+const FEED=[['Дай зайке морковку.','02-01','Морковка оранжевая.'],['Дай зайке яблоко.','01-01','Яблоко красное и круглое.'],['Дай зайке огурец.','02-02','Огурец зелёный и длинный.'],['Дай зайке банан.','01-03','Банан жёлтый и длинный.'],['Дай зайке капусту.','02-06','Капуста зелёная и круглая.'],['Дай зайке клубнику.','17-01','Клубника красная.'],
+ ['Дай зайке кашу.','18-01','Каша в мисочке.'],['Дай зайке хлеб.','18-02','Хлеб румяный.'],['Дай зайке яйцо.','18-03','Яйцо белое и гладкое.'],['Дай зайке сыр.','18-04','Сыр жёлтый, с дырочками.'],['Дай зайке йогурт.','18-07','Йогурт в стаканчике.'],['Дай зайке блин.','18-08','Блин круглый.'],['Дай зайке бутерброд.','18-10','Бутерброд на хлебе.'],
+ ['Дай зайке суп.','19-01','Суп горячий.'],['Дай зайке макароны.','19-02','Макароны в мисочке.'],['Дай зайке котлету.','19-04','Котлета на тарелке.'],['Дай зайке салат.','19-05','Салат из овощей.'],['Дай зайке пюре.','19-06','Пюре из картошки.'],['Дай зайке печенье.','19-10','Печенье круглое.'],
+ ['Дай зайке малину.','17-02','Малина красная.'],['Дай зайке виноград.','17-05','Виноград растёт гроздьями.'],
+ ['Зайка хочет пить. Дай зайке молоко.','18-05','Молоко белое, в кувшине.'],['Зайка хочет пить. Дай зайке сок.','19-09','Сок в стакане с трубочкой.'],['Зайка хочет пить. Дай зайке компот.','19-08','Компот в кувшине.'],['Зайка хочет пить. Дай зайке воду.','14-01','Вода прозрачная.']];
+const DRINK='Спасибо! Буль-буль, вкусно!';
 const DOC=[['Послушаем мишку. Где фонендоскоп?','07-05',['08-02','09-02'],'Тук-тук, стучит сердечко!'],['Измерим температуру. Где градусник?','07-04',['43-01','01-03'],'Температура хорошая!'],['Мишка поцарапал лапку. Чем заклеим?','07-03',['08-01','12-01'],'Вот пластырь!'],['Мишка хочет пить. Из чего напоим?','08-01',['09-02','30-08'],'Мишке лучше! Спасибо, доктор!']];
 const RIDERS=[['04-01','корову'],['04-02','лошадку'],['04-03','козу'],['04-04','овечку'],['04-05','свинку'],['04-06','курочку'],['04-07','петушка'],['04-08','уточку'],['21-01','котёнка'],['21-02','щенка'],['23-01','слона'],['23-02','жирафа'],['23-03','зебру'],['23-04','льва'],['23-05','тигра'],['23-07','обезьянку'],['20-02','зайку'],['20-05','ёжика'],['03-07','черепашку'],['09-03','мишку']];
 const STOPS=[['34-06','звёздочку','со звёздочкой'],['01-01','яблоко','с яблоком'],['52-12','цветок','с цветком'],['32-01','солнышко','с солнышком']];
@@ -92,7 +97,7 @@ function allPhrases(){const P=new Set(FIXED);const add=(...a)=>a.flat().forEach(
  COUNT.forEach(c=>{add(CP.count(c),CP.how(c),CP.one(c),CP.many(c));for(let n=1;n<=10;n++)add(CP.total(c,n))});
  for(let k=0;k<=10;k++)add(CP.n(k),CP.digit(k));for(let n=1;n<=5;n++)add(CP.basket(n),CP.carrots(n));
  AB.split('').forEach((L,i)=>{add(LP.name(i),LP.find(i),LP.small(i));if(!NOSTART.includes(L))add(LP.starts(i));LW[i].forEach(it=>add(it.w))});
- FEED.forEach(f=>add(f[0],f[3]));DOC.forEach(f=>add(f[0],f[3]));
+ FEED.forEach(f=>add(f[0],f[2]));add(DRINK);DOC.forEach(f=>add(f[0],f[3]));
  RIDERS.forEach(r=>STOPS.forEach(s=>add(BP.cmd(r,s))));STOPS.forEach(s=>add(BP.seat(s)));add(BP.go);
  MOMS.forEach(m=>add(`Где мама ${m[2]}?`));add('Половинки','Найди вторую половинку!','Разложи по домикам','Всё разложили!','Кто где живёт?','Сказки','Ещё сказку');SORTS.forEach(p=>add(p[4]));HOMES.forEach(h=>S(h[0]).items.forEach(it=>add(LIVE.q(it),LIVE.a(it,h))));TALES.forEach(t=>{add(t[0]);t[2].forEach(sc=>{if(sc.length==2)add(sc[1]);else add(sc[0],sc[3])})});EATS.forEach(e=>add(`Что любит ${e[1]}?`,e[3]));add(TASKS);
  return [...P]}
@@ -328,9 +333,9 @@ ACT.stamps=()=>{const ST=['34-06','34-07','46-06','25-01','25-07','32-01','46-08
 
 /* ---------- мой мир ---------- */
 function world(){show(SECT.world,tiles([['feed',0,im('15-01'),'Покорми зайку'],['doc',0,im('51-06'),'Лечим мишку'],['bus','',im('05-02'),'Автобус'],['tales','',im('51-02'),'Сказки']]),home);say(SECT.world)}
-ACT.feed=r=>feed(+r||0);
-function feed(r){const [q,a,others,hint]=FEED[r%FEED.length],o=mix([a,...others]);
- ask({t:'Покорми зайку',top:`<div class=scene><img src="img/kitchen.webp" alt="Зайка на кухне"><div class=plate></div></div>`,q,opts:o.map(x=>({html:im(x),ok:x==a,no:[PH.no(BYIMG[x]),hint]})),yes:['Спасибо! Вкусно!'],onWin:()=>{$('.plate').innerHTML=im(a)},next:()=>feed(r+1),back:LESSON?null:world})}
+ACT.feed=()=>feed();
+function feed(last){const f=R(FEED.filter(x=>x!==last)),[q,a,hint]=f,o=mix([a,...pick(FEED.filter(x=>x!==f),2).map(x=>x[1])]);
+ ask({t:'Покорми зайку',top:`<div class=scene><img src="img/kitchen.webp" alt="Зайка на кухне"><div class=plate></div></div>`,q,opts:o.map(x=>({html:im(x),ok:x==a,no:[PH.no(BYIMG[x]),hint]})),yes:[q.startsWith('Зайка хочет пить')?DRINK:'Спасибо! Вкусно!'],onWin:()=>{$('.plate').innerHTML=im(a)},next:()=>feed(f),back:LESSON?null:world})}
 ACT.doc=r=>doc(+r||0);
 function doc(r){const [q,a,others]=DOC[r],o=mix([a,...others]),last=r==DOC.length-1;
  ask({t:'Лечим мишку',top:`<div class=ask>${im('51-06')}</div>`,q,opts:o.map(x=>({html:im(x),ok:x==a,no:PH.no(BYIMG[x])})),yes:[DOC[r][3]],next:()=>doc(last?0:r+1),back:world});if(last)A.onWin=()=>party(true)}
@@ -380,7 +385,7 @@ ACT.tnext=()=>{TL.k++;tale()};
 /* ---------- занятие на сегодня ---------- */
 function lbar(){return`<div class=lbar>${LESSON.steps.map((_,i)=>`<i class="${i<LESSON.i?'d':i==LESSON.i?'c':''}"></i>`).join('')}</div>`}
 ACT.lesson=()=>{const as=S(R(['03','04','23','20'])),snd=SETS.filter(s=>s.items.filter(x=>x.snd).length>=3&&ANIMALS.includes(s.id));
- LESSON={i:0,steps:[()=>cards(as,0),()=>guess(R(snd)),()=>guess(R(snd)),()=>ctap(COUNT[0],3),()=>findIn(S('33')),()=>shadow(),()=>feed(rn(0,5)),()=>mama()]};LESSON.steps[0]()};
+ LESSON={i:0,steps:[()=>cards(as,0),()=>guess(R(snd)),()=>guess(R(snd)),()=>ctap(COUNT[0],3),()=>findIn(S('33')),()=>shadow(),()=>feed(),()=>mama()]};LESSON.steps[0]()};
 ACT.lnext=()=>{if(!LESSON)return home();LESSON.i++;if(LESSON.i<LESSON.steps.length)return LESSON.steps[LESSON.i]();
  const L=LESSON;LESSON=null;show('Занятие на сегодня',`<div class=ask>${im('51-02')}</div><h2 style="text-align:center;font-size:30px;margin:6px 0">Ура! Занятие закончено!</h2><div class=row><button class=go data-a=home>На главную</button></div>`);party(true);fx('win');say('Ура! Занятие закончено! Ты молодец!')};
 function mama(){const t=R(TASKS);show('Играем с мамой',`<div class=ask>${im('51-02')}</div><h2 style="text-align:center;font-size:clamp(24px,6vw,34px);margin:6px 0">${esc(t)}</h2><div class=row><button class=go data-a=mdone>Сделали!</button></div><div id=msg></div>`);say(['А теперь поиграем с мамой!',t])}
