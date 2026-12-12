@@ -232,7 +232,7 @@ function home(){stop();clearInterval(AUTO);if(restCheck())return;BACK=null;
  const S6=P.calm?[['words','51-04'],['tales','51-02'],['create','51-07']]:[['words','51-04'],['count','51-06'],['read','51-05'],['think','51-08'],['create','51-07'],['world','51-01']];
  document.body.classList.toggle('calm',!!P.calm);
  const kids=PROFS.length>1?`<div class=kids>${PROFS.map(p=>`<button class="${p.id==PROF?'on':''}" data-a=kid data-v="${p.id}">${im(p.ava)}<span>${esc(p.name)}</span></button>`).join('')}</div>`:'';
- $('#app').innerHTML=`<div class=home>${kids}<div class=hero><h1>Майкин<br>мир</h1><button data-a=hi aria-label="Зайка Буся">${im('51-02')}</button></div>
+ $('#app').innerHTML=`<div class=home>${kids}<div class=hero><h1>Зайкина<br>школа</h1><button data-a=hi aria-label="Зайка Буся">${im('51-02')}</button></div>
  ${P.calm?`<p class=story style="margin:0">Тихий вечер. Спокойной ночи!</p>`:`<button class=today data-a=lesson>${im('34-06')}<span>Занятие на сегодня</span></button>`}
  <div class=sec>${S6.map(([k,img])=>`<button class=tile data-a=sec data-v=${k}>${im(img)}<span>${k=='tales'?'Сказки':SECT[k]}</span></button>`).join('')}</div>
  <div class=row style="margin:4px 0"><button data-a=album style="flex:0 1 auto;display:flex;gap:8px;align-items:center">${im('34-07')}<span>Мои наклейки: ${STK.length}</span></button></div><button class=hold data-hold><i></i><span>Для взрослых: нажмите и держите</span></button></div>`}
@@ -557,7 +557,7 @@ function parent(y=0){BACK=home;stop();
  <div class=chips>${PROFS.map((p,i)=>`<span class=pchip>${im(p.ava)}<b>${esc(p.name)}</b>${p.id==PROF?' (сейчас)':''}${i?`<button data-a=delkid data-v="${p.id}" style="min-height:32px;font-size:13px">удалить</button>`:''}</span>`).join('')}</div>
  <div class=add style="margin-top:8px"><input type=text id=kn placeholder="Имя ребёнка" maxlength=20><div class=chips>${['51-02','51-04','51-05','51-06','51-07','51-08'].map(a=>`<button data-a=kava data-v="${a}" class="${NEWAVA==a?'on':''}" style="padding:2px;width:52px">${im(a)}</button>`).join('')}</div><button class=go data-a=addkid>Добавить ребёнка</button></div>
  <h2>Спокойный режим</h2><p>Перед сном: без конфетти и громких звуков, голос тише и медленнее, на главном экране только карточки, сказки и рисование.</p>${seg('calm',[[0,'Выключен'],[1,'Включён']])}
- <h2>Карточки для печати</h2><p>PDF с картинками всех тем: карточки с подписями и лото. Можно распечатать и играть без экрана.</p><div class=row><a class=go href="https://vulpiks.ru/maykin-mir/print/kartochki.pdf" target=_blank style="text-decoration:none">Карточки (PDF)</a><a class=go href="https://vulpiks.ru/maykin-mir/print/loto.pdf" target=_blank style="text-decoration:none">Лото (PDF)</a></div>
+ <h2>Карточки для печати</h2><p>PDF с картинками всех тем: карточки с подписями и лото. Можно распечатать и играть без экрана.</p><div class=row><a class=go href="https://vulpiks.ru/zaykina-shkola/print/kartochki.pdf" target=_blank style="text-decoration:none">Карточки (PDF)</a><a class=go href="https://vulpiks.ru/zaykina-shkola/print/loto.pdf" target=_blank style="text-decoration:none">Лото (PDF)</a></div>
  <h2>Голос</h2>${seg('voice',[['k','Ксения'],['device','Голос устройства'],['off','Без звука']])}
  <p>Темп речи</p>${seg('rate',[[0.85,'Медленнее'],[1,'Обычный'],[1.12,'Быстрее']])}<button data-a=test>Послушать</button>
  <h2>Игры</h2><p>Сколько картинок на выбор</p>${seg('opts',[[2,'2'],[3,'3'],[4,'4'],[6,'6']])}
