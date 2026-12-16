@@ -157,7 +157,7 @@ if(typeof document=='undefined'){W.ALL_PHRASES=allPhrases;W.ALL_EN=allEN;return}
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const DEF={calm:0,lang:'ru',rate:1,opts:2,limit:0,abc:'start',max:10,voice:'k',auto:4,hide:[]};
 let P={...DEF};try{P={...DEF,...JSON.parse(localStorage.getItem('mm-prefs')||'{}')}}catch{}
-LANG=P.lang||'ru';if(!(P.max>=10))P.max=10;
+LANG=P.lang||'ru';if(![5,10,20].includes(P.max))P.max=10;
 const save=()=>{try{localStorage.setItem('mm-prefs',JSON.stringify(P))}catch{}};
 let PROFS=[{id:'p0',name:'Майя',ava:'51-02'}];try{PROFS=JSON.parse(localStorage.getItem('mm-profs'))||PROFS}catch{}
 let PROF=(()=>{try{return localStorage.getItem('mm-prof')||'p0'}catch{return'p0'}})();if(!PROFS.find(p=>p.id==PROF))PROF='p0';
@@ -279,9 +279,9 @@ function repeat(){let pool=REC.map(i=>ITEMS[i]).filter(it=>it&&it.set.mode=='n'&
 /* ---------- считаем ---------- */
 const mini=(id,n,x='')=>`<span class=mini>${Array.from({length:n},()=>im(id)).join('')}${x}</span>`;
 function count(){show(SECT.count,tiles([['ctap','',mini('01-01',3,'<b>1 2 3</b>'),'Посчитай'],['how','',mini('09-08',2,'<b>?</b>'),'Сколько здесь?'],['digits',1,`<span class="num tnum">123</span>`,'Цифры'],['fdig','',`<span class="num tnum">5</span>`,'Найди цифру'],['basket','',mini('52-05',1,'<b>+ 2</b>'),'Корзинка'],['carrot','',mini('02-01',3,'<b>3</b>'),'Покорми зайчика'],['onemany','',`<span class="mini duo"><i>${im('04-08')}</i><i>${Array.from({length:4},()=>im('04-08')).join('')}</i></span>`,'Один и много'],['moreless','',`<span class="mini duo"><i>${Array.from({length:2},()=>im('25-01')).join('')}</i><i>${Array.from({length:4},()=>im('25-01')).join('')}</i></span>`,'Где больше?']])+
- `<p class=lbl>Считаем до: <span class=seg style="display:inline-flex">${[10,20].map(n=>`<button class="${P.max==n?'on':''}" data-a=max data-v=${n}>${n}</button>`).join('')}</span></p>`,home);say(SECT.count)}
+ `<p class=lbl>Считаем до: <span class=seg style="display:inline-flex">${[5,10,20].map(n=>`<button class="${P.max==n?'on':''}" data-a=max data-v=${n}>${n}</button>`).join('')}</span></p>`,home);say(SECT.count)}
 ACT.max=n=>{P.max=n;save();count()};
-const SZ=()=>P.max<=10?'17%':'13%';
+const SZ=()=>P.max<=5?'21%':P.max<=10?'17%':'13%';
 const rn=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
 ACT.ctap=()=>ctap();
 let CT={};
@@ -565,7 +565,7 @@ function parent(y=0){BACK=home;stop();
  <h2>Голос</h2>${seg('voice',[['k','Ксения'],['device','Голос устройства'],['off','Без звука']])}
  <p>Темп речи</p>${seg('rate',[[0.85,'Медленнее'],[1,'Обычный'],[1.12,'Быстрее']])}<button data-a=test>Послушать</button>
  <h2>Игры</h2><p>Сколько картинок на выбор</p>${seg('opts',[[2,'2'],[3,'3'],[4,'4'],[6,'6']])}
- <p>Считаем до</p>${seg('max',[[10,'10'],[20,'20']])}<p>Буквы</p>${seg('abc',[['start','Первые 10: А О У И М П Б Д К Н'],['all','Все 33']])}
+ <p>Считаем до</p>${seg('max',[[5,'5'],[10,'10'],[20,'20']])}<p>Буквы</p>${seg('abc',[['start','Первые 10: А О У И М П Б Д К Н'],['all','Все 33']])}
  <p>Автопоказ карточек</p>${seg('auto',[[3,'3 с'],[4,'4 с'],[6,'6 с'],[8,'8 с']])}
  <h2>Время занятий</h2><p>Через это время зайка скажет «Пора отдохнуть», и продолжить можно будет только долгим нажатием.</p>${seg('limit',[[0,'Без ограничения'],[10,'10 минут'],[15,'15 минут'],[20,'20 минут'],[30,'30 минут']])}
  <h2>Фото семьи</h2><p>Нажмите на карточку и выберите фото: оно появится в теме «Семья» вместо рисунка.</p>
