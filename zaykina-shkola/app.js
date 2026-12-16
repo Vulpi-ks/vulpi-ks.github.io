@@ -205,13 +205,16 @@ const pic=(it,c='')=>{const s=it.src||(it.set?.id=='16'&&PHOTO[it.w]);if(s)retur
  return`<span class="pic sp ${c}" role="img" aria-label="${esc(it.w)}" style="background-image:url(img/${c.includes('shadow')?'h':'s'}${t}.webp);background-size:${cols*100}% ${rows*100}%;background-position:${cols>1?x/(cols-1)*100:0}% ${rows>1?y/(rows-1)*100:0}%"></span>`};
 const im=(id,c='')=>pic(BYIMG[id]||{w:'',img:id},c);
 const ACT={};let BACK=null,AUTO=0,LESSON=null,T0=Date.now(),AGAIN=null;
-function show(t,body,back,keep){stop();if(!keep)clearInterval(AUTO);if(restCheck())return;BACK=back||null;
+function show(t,body,back,keep){stop();clearTimeout(NEXT_T);if(!keep)clearInterval(AUTO);if(restCheck())return;BACK=back||null;
  $('#app').innerHTML=`<header class=top><button class=ico data-a=home aria-label="На главную">${im('51-01')}</button><h1>${esc(t)}</h1><button class=ico data-a=rep aria-label="Повторить">${im('51-03')}</button></header>${LESSON?lbar():''}<main>${body}</main>${back?'<button class=back data-a=back>← Назад</button>':''}`;scrollTo(0,0)}
 const tiles=(arr)=>`<div class=grid>${arr.map(([a,v,img,t])=>`<button class=tile data-a="${a}" data-v="${v??''}">${img}<span>${esc(t)}</span></button>`).join('')}</div>`;
 function party(big){if(P.calm)return;const d=document.createElement('div');d.className='party';const C=['#e8453c','#ffc83d','#1f7a6f','#5aa9ff','#ff8fc2','#8e5bd8'];
  d.innerHTML=Array.from({length:big?60:28},()=>`<i style="left:${Math.random()*100}%;background:${R(C)};animation-delay:${Math.random()*.4}s"></i>`).join('')+im('51-02','jump');document.body.append(d);setTimeout(()=>d.remove(),1900)}
 function bounce(el){if(!el)return;el.classList.remove('bounce');void el.offsetWidth;el.classList.add('bounce')}
-function win(lines,next,big,label){if(!LESSON){WINS++;try{localStorage.setItem(KEY('wins'),WINS)}catch{};if(WINS%10==0)setTimeout(award,2200)}fx('win');party(big);say(lines);AGAIN=next;const m=$('#msg');if(m)m.innerHTML=LESSON?`<button class=go data-a=lnext>Дальше ${im('34-06')}</button>`:next?`<button class=go data-a=again>${label||'Ещё'}</button>`:''}
+let NEXT_T=0,STK_PENDING=0;
+function win(lines,next,big,label){if(!LESSON){WINS++;try{localStorage.setItem(KEY('wins'),WINS)}catch{};if(WINS%10==0)STK_PENDING=1}fx('win');party(big);AGAIN=next;const go=LESSON?()=>ACT.lnext():next;
+ const m=$('#msg');if(m)m.innerHTML='';clearTimeout(NEXT_T);
+ say(lines,()=>{NEXT_T=setTimeout(()=>{if(STK_PENDING){STK_PENDING=0;award(go)}else go?.()},900)})}
 ACT.again=()=>AGAIN&&AGAIN();ACT.back=()=>BACK&&BACK();ACT.rep=()=>LAST&&say(LAST);
 ACT.home=()=>{LESSON=null;home()};
 
@@ -228,7 +231,7 @@ const known=it=>{const v=STAT[LANG+it.i];return v&&v[1]>=2&&v[3]&&v[1]/v[0]>=.75
 const nOpts=(max)=>Math.min(P.opts,max);
 
 /* ---------- главный экран ---------- */
-function home(){stop();clearInterval(AUTO);if(restCheck())return;BACK=null;
+function home(){stop();clearTimeout(NEXT_T);clearInterval(AUTO);if(restCheck())return;BACK=null;
  const S6=P.calm?[['words','51-04'],['tales','51-02'],['create','51-07']]:[['words','51-04'],['count','51-06'],['read','51-05'],['think','51-08'],['create','51-07'],['world','51-01']];
  document.body.classList.toggle('calm',!!P.calm);
  const kids=PROFS.length>1?`<div class=kids>${PROFS.map(p=>`<button class="${p.id==PROF?'on':''}" data-a=kid data-v="${p.id}">${im(p.ava)}<span>${esc(p.name)}</span></button>`).join('')}</div>`:'';
@@ -474,9 +477,10 @@ function wear(last){const w=R(WEAR),a=R(w[2].filter(x=>x!==last)),o=mix([a,...pi
  ask({t:'Что наденем?',top:`<div class=ask>${im(w[0])}</div>`,q:w[1],opts:o.map(x=>({html:im(x),ok:x==a,no:PH.no(BYIMG[x])})),yes:[PH.no(it),it.l1],next:()=>wear(a),back:world})}ACT.work=()=>pairGame(WORK,'Кто где работает?');
 /* ---------- наклейки ---------- */
 var STK=[],WINS=0;loadKid();
-function award(){const left=STICK.filter(x=>!STK.includes(x));if(!left.length)return;const id=R(left);STK.push(id);try{localStorage.setItem(KEY('stk'),JSON.stringify(STK))}catch{}
+let AFTER=null;
+function award(then){AFTER=then||null;const left=STICK.filter(x=>!STK.includes(x));if(!left.length){then?.();return}const id=R(left);STK.push(id);try{localStorage.setItem(KEY('stk'),JSON.stringify(STK))}catch{}
  const d=document.createElement('div');d.className='sticker';d.innerHTML=`<div><h2>Новая наклейка!</h2>${im(id)}<button class=go data-a=stclose>Ура!</button></div>`;document.body.append(d);party(true);fx('win');setTimeout(()=>say('Новая наклейка!'),300)}
-ACT.stclose=()=>$('.sticker')?.remove();
+ACT.stclose=()=>{$('.sticker')?.remove();const f=AFTER;AFTER=null;f?.()};
 ACT.album=()=>{show('Альбом наклеек',`<p style="text-align:center;margin:0 0 8px">Собрано ${STK.length} из ${STICK.length}</p><div class=album>${STICK.map(id=>`<div class="${STK.includes(id)?'':'no'}">${im(id)}</div>`).join('')}</div>`,home);say('Альбом наклеек')};
 /* ---------- прятки ---------- */
 const COVERS=['45-07','46-01','13-05','29-01','45-08','46-03'];
@@ -533,7 +537,7 @@ function lbar(){return`<div class=lbar>${LESSON.steps.map((_,i)=>`<i class="${i<
 ACT.lesson=()=>{const as=S(R(['03','04','23','20'])),snd=SETS.filter(s=>s.items.filter(x=>x.snd).length>=3&&ANIMALS.includes(s.id));
  LESSON={i:0,steps:[()=>cards(as,0),()=>guess(R(snd)),()=>guess(R(snd)),()=>ctap(COUNT[0],3),()=>findIn(S('33')),()=>shadow(),()=>feed(),()=>mama()]};LESSON.steps[0]()};
 ACT.lnext=()=>{if(!LESSON)return home();LESSON.i++;if(LESSON.i<LESSON.steps.length)return LESSON.steps[LESSON.i]();
- const L=LESSON;LESSON=null;show('Занятие на сегодня',`<div class=ask>${im('51-02')}</div><h2 style="text-align:center;font-size:30px;margin:6px 0">Ура! Занятие закончено!</h2><div class=row><button class=go data-a=home>На главную</button></div>`);party(true);fx('win');say('Ура! Занятие закончено! Ты молодец!');setTimeout(award,2600)};
+ const L=LESSON;LESSON=null;show('Занятие на сегодня',`<div class=ask>${im('51-02')}</div><h2 style="text-align:center;font-size:30px;margin:6px 0">Ура! Занятие закончено!</h2><div class=row><button class=go data-a=home>На главную</button></div>`);party(true);fx('win');say('Ура! Занятие закончено! Ты молодец!',()=>award())};
 function mama(){const t=R(TASKS);show('Играем с мамой',`<div class=ask>${im('51-02')}</div><h2 style="text-align:center;font-size:clamp(24px,6vw,34px);margin:6px 0">${esc(t)}</h2><div class=row><button class=go data-a=mdone>Сделали!</button></div><div id=msg></div>`);say(['А теперь поиграем с мамой!',t])}
 ACT.mdone=()=>win([R(PRAISE)]);
 
