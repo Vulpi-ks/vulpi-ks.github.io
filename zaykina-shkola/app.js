@@ -45,7 +45,7 @@ const PH={};for(const k in RPH)PH[k]=(...a)=>LANG=='en'&&a[0]?.en&&ENP[k]?ENP[k]
 const PR=()=>R(LANG=='en'?EN_PRAISE:PRAISE);
 
 /* ---------- числа ---------- */
-const NUMW=['ноль','один','два','три','четыре','пять','шесть','семь','восемь','девять','десять'];
+const NUMW=['ноль','один','два','три','четыре','пять','шесть','семь','восемь','девять','десять','одиннадцать','двенадцать','тринадцать','четырнадцать','пятнадцать','шестнадцать','семнадцать','восемнадцать','девятнадцать','двадцать'];
 const numg=(n,g)=>n==1?{m:'один',f:'одна',n:'одно'}[g]:n==2&&g=='f'?'две':NUMW[n];
 const form=(n,f)=>n%10==1&&n%100!=11?f[0]:[2,3,4].includes(n%10)&&!(n%100>10&&n%100<15)?f[1]:f[2];
 const COUNT=[
@@ -139,8 +139,8 @@ function allPhrases(){const P=new Set(FIXED);const add=(...a)=>a.flat().forEach(
  Object.values(SECT).forEach(x=>add(x));SETS.forEach(s=>add(s.t));
  ITEMS.forEach(it=>{add(PH.lines(it),PH.q(it),PH.no(it));if(it.snd)add(PH.sq(it))});
  Object.values(BYIMG).forEach(it=>add(it.w,`Это ${it.w}.`));
- COUNT.forEach(c=>{add(CP.count(c),CP.how(c),CP.one(c),CP.many(c));for(let n=1;n<=10;n++)add(CP.total(c,n))});
- for(let k=0;k<=10;k++)add(CP.n(k),CP.digit(k));for(let n=1;n<=5;n++)add(CP.basket(n),CP.carrots(n));
+ COUNT.forEach(c=>{add(CP.count(c),CP.how(c),CP.one(c),CP.many(c));for(let n=1;n<=20;n++)add(CP.total(c,n))});
+ for(let k=0;k<=20;k++)add(CP.n(k),CP.digit(k));for(let n=1;n<=20;n++)add(CP.basket(n),CP.carrots(n));
  AB.split('').forEach((L,i)=>{add(LP.name(i),LP.find(i),LP.small(i));if(!NOSTART.includes(L))add(LP.starts(i));LW[i].forEach(it=>add(it.w))});
  FEED.forEach(f=>add(f[0],f[2]));add(DRINK);DOC.forEach(f=>add(f[0],f[3]));
  RIDERS.forEach(r=>STOPS.forEach(s=>add(BP.cmd(r,s))));STOPS.forEach(s=>add(BP.seat(s)));add(BP.go);
@@ -155,9 +155,9 @@ if(typeof document=='undefined'){W.ALL_PHRASES=allPhrases;W.ALL_EN=allEN;return}
 
 /* ---------- настройки и хранилище ---------- */
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
-const DEF={calm:0,lang:'ru',rate:1,opts:2,limit:0,abc:'start',max:3,voice:'k',auto:4,hide:[]};
+const DEF={calm:0,lang:'ru',rate:1,opts:2,limit:0,abc:'start',max:10,voice:'k',auto:4,hide:[]};
 let P={...DEF};try{P={...DEF,...JSON.parse(localStorage.getItem('mm-prefs')||'{}')}}catch{}
-LANG=P.lang||'ru';
+LANG=P.lang||'ru';if(!(P.max>=10))P.max=10;
 const save=()=>{try{localStorage.setItem('mm-prefs',JSON.stringify(P))}catch{}};
 let PROFS=[{id:'p0',name:'Майя',ava:'51-02'}];try{PROFS=JSON.parse(localStorage.getItem('mm-profs'))||PROFS}catch{}
 let PROF=(()=>{try{return localStorage.getItem('mm-prof')||'p0'}catch{return'p0'}})();if(!PROFS.find(p=>p.id==PROF))PROF='p0';
@@ -279,13 +279,13 @@ function repeat(){let pool=REC.map(i=>ITEMS[i]).filter(it=>it&&it.set.mode=='n'&
 /* ---------- считаем ---------- */
 const mini=(id,n,x='')=>`<span class=mini>${Array.from({length:n},()=>im(id)).join('')}${x}</span>`;
 function count(){show(SECT.count,tiles([['ctap','',mini('01-01',3,'<b>1 2 3</b>'),'Посчитай'],['how','',mini('09-08',2,'<b>?</b>'),'Сколько здесь?'],['digits',1,`<span class="num tnum">123</span>`,'Цифры'],['fdig','',`<span class="num tnum">5</span>`,'Найди цифру'],['basket','',mini('52-05',1,'<b>+ 2</b>'),'Корзинка'],['carrot','',mini('02-01',3,'<b>3</b>'),'Покорми зайчика'],['onemany','',`<span class="mini duo"><i>${im('04-08')}</i><i>${Array.from({length:4},()=>im('04-08')).join('')}</i></span>`,'Один и много'],['moreless','',`<span class="mini duo"><i>${Array.from({length:2},()=>im('25-01')).join('')}</i><i>${Array.from({length:4},()=>im('25-01')).join('')}</i></span>`,'Где больше?']])+
- `<p class=lbl>Считаем до: <span class=seg style="display:inline-flex">${[3,5,10].map(n=>`<button class="${P.max==n?'on':''}" data-a=max data-v=${n}>${n}</button>`).join('')}</span></p>`,home);say(SECT.count)}
+ `<p class=lbl>Считаем до: <span class=seg style="display:inline-flex">${[10,20].map(n=>`<button class="${P.max==n?'on':''}" data-a=max data-v=${n}>${n}</button>`).join('')}</span></p>`,home);say(SECT.count)}
 ACT.max=n=>{P.max=n;save();count()};
-const SZ=()=>P.max<=3?'27%':P.max<=5?'21%':'17%';
+const SZ=()=>P.max<=10?'17%':'13%';
 const rn=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
 ACT.ctap=()=>ctap();
 let CT={};
-function ctap(c=R(COUNT),n=rn(1,Math.min(P.max,6))){CT={c,n,k:0};
+function ctap(c=R(COUNT),n=rn(1,P.max)){CT={c,n,k:0};
  show('Посчитай',`<div class="things stage" style="--sz:${SZ()}">${Array.from({length:n},()=>`<button data-a=ct>${im(c.img)}</button>`).join('')}</div><div id=msg></div>`,LESSON?null:count);say(CP.count(c))}
 ACT.ct=(v,el)=>{if(el.classList.contains('done')||CT.k>=CT.n)return;CT.k++;el.classList.add('done');el.dataset.n=CT.k;bounce(el);fx('tap');
  if(CT.k==CT.n)win([CP.n(CT.k),CP.total(CT.c,CT.n)],()=>ctap());else say(CP.n(CT.k))};
@@ -293,28 +293,28 @@ ACT.how=()=>how();
 function how(last){const c=R(COUNT),n=rn(1,P.max),nums=mix([n,...pick(Array.from({length:P.max},(_,i)=>i+1),2,[n])]);
  ask({t:'Сколько здесь?',top:`<div class="things stage" style="--sz:${SZ()}">${Array.from({length:n},()=>im(c.img)).join('')}</div>`,q:CP.how(c),opts:nums.map(x=>({html:`<span class=num>${x}</span>`,ok:x==n,no:'Посчитай ещё раз.'})),yes:['Верно!',CP.n(n)],next:how,back:count})}
 ACT.digits=n=>digit(+n||0);
-function digit(n){CT={n,k:0};show('Цифры',`<div style="text-align:center"><button class=letter data-a=dsay>${n}</button></div><div class="things stage" style="--sz:17%">${Array.from({length:n},()=>`<button data-a=dstar>${im('34-06')}</button>`).join('')||'<p>Ноль — ничего нет.</p>'}</div>
+function digit(n){CT={n,k:0};show('Цифры',`<div style="text-align:center"><button class=letter data-a=dsay>${n}</button></div><div class="things stage" style="--sz:${SZ()}">${Array.from({length:n},()=>`<button data-a=dstar>${im('34-06')}</button>`).join('')||'<p>Ноль — ничего нет.</p>'}</div>
  <div class=row><button class=arr data-a=dm data-v=-1>‹</button><button class=arr data-a=dm data-v=1>›</button></div>`,count);say(CP.n(n));swipe($('.letter'),d=>ACT.dm(d))}
-ACT.dsay=()=>say(CP.n(CT.n));ACT.dm=d=>digit((CT.n+d+11)%11);
+ACT.dsay=()=>say(CP.n(CT.n));ACT.dm=d=>digit((CT.n+d+P.max+1)%(P.max+1));
 ACT.dstar=(v,el)=>{if(el.classList.contains('done'))return;CT.k++;el.classList.add('done');el.dataset.n=CT.k;bounce(el);fx('tap');say(CP.n(CT.k))};
 ACT.fdig=()=>fdig();
-function fdig(){const n=rn(0,P.max==10?10:P.max+2),o=mix([n,...pick([0,1,2,3,4,5,6,7,8,9,10],nOpts(4)<3?2:nOpts(4)-1,[n])]);
+function fdig(){const n=rn(0,P.max),o=mix([n,...pick(Array.from({length:P.max+1},(_,i)=>i),nOpts(4)<3?2:nOpts(4)-1,[n])]);
  ask({t:'Найди цифру',top:`<div class=ask><span class=num>${n}</span></div>`,q:CP.digit(n),opts:o.map(x=>({html:`<span class=num>${x}</span>`,ok:x==n,no:'Посмотри на образец.'})),yes:[R(PRAISE),CP.n(n)],next:fdig,back:count})}
 ACT.basket=()=>basket();
-function basket(n=rn(1,Math.min(P.max,5))){CT={n,k:0,c:COUNT[0]};
- show('Корзинка',`<div class=things>${Array.from({length:5},()=>`<button data-a=bk>${im('01-01')}</button>`).join('')}</div><div class=ask style="position:relative">${im('52-05')}</div><p id=bn class=num style="text-align:center;margin:0">0</p><div id=msg></div>`,count);say(CP.basket(n))}
+function basket(n=rn(1,P.max)){CT={n,k:0,c:COUNT[0]};const tot=Math.min(P.max,n+rn(1,3));
+ show('Корзинка',`<div class="things stage" style="--sz:${SZ()};height:auto;min-height:20vh">${Array.from({length:tot},()=>`<button data-a=bk>${im('01-01')}</button>`).join('')}</div><div class=ask style="position:relative">${im('52-05')}</div><p id=bn class=num style="text-align:center;margin:0">0</p><div id=msg></div>`,count);say(CP.basket(n))}
 ACT.bk=(v,el)=>{if(CT.k>=CT.n)return;el.style.visibility='hidden';CT.k++;$('#bn').textContent=CT.k;bounce($('.ask .pic'));fx('pop');
  if(CT.k==CT.n)win([CP.n(CT.k),CP.total(CT.c,CT.n)],()=>basket());else say(CP.n(CT.k))};
 ACT.carrot=()=>carrot();
-function carrot(n=rn(1,Math.min(P.max,5))){CT={n,k:0};
- show('Покорми зайчика',`<div class=ask>${im('51-02')}</div><p id=bn class=num style="text-align:center;margin:0">0</p><div class=things>${Array.from({length:5},()=>`<button data-a=cr>${im('02-01')}</button>`).join('')}</div><div id=msg></div>`,count);say(CP.carrots(n))}
+function carrot(n=rn(1,P.max)){CT={n,k:0};const tot=Math.min(P.max,n+rn(1,3));
+ show('Покорми зайчика',`<div class=ask>${im('51-02')}</div><p id=bn class=num style="text-align:center;margin:0">0</p><div class="things stage" style="--sz:${SZ()};height:auto;min-height:20vh">${Array.from({length:tot},()=>`<button data-a=cr>${im('02-01')}</button>`).join('')}</div><div id=msg></div>`,count);say(CP.carrots(n))}
 ACT.cr=(v,el)=>{if(CT.k>=CT.n)return;el.style.visibility='hidden';CT.k++;$('#bn').textContent=CT.k;bounce($('.ask .pic'));fx('pop');
  if(CT.k==CT.n)win([CP.n(CT.k),'Спасибо! Ням-ням!'],()=>carrot());else say(CP.n(CT.k))};
 ACT.onemany=()=>onemany();
-function onemany(){const c=R(COUNT),one=Math.random()<.5,m=rn(3,5),g=k=>`<div class="things box">${Array.from({length:k},()=>im(c.img)).join('')}</div>`;
+function onemany(){const c=R(COUNT),one=Math.random()<.5,m=rn(3,Math.min(P.max,10)),g=k=>`<div class="things box" style="--bz:${k>6?'18%':'28%'}">${Array.from({length:k},()=>im(c.img)).join('')}</div>`;
  const o=mix([{html:g(1),ok:one},{html:g(m),ok:!one}]);ask({t:'Один и много',q:one?CP.one(c):CP.many(c),opts:o,yes:[R(PRAISE)],next:onemany,back:count})}
 ACT.moreless=()=>moreless();
-function moreless(){const c=R(COUNT),a=rn(1,4),b=a+rn(1,2),more=Math.random()<.5,g=k=>`<div class="things box">${Array.from({length:k},()=>im(c.img)).join('')}</div>`;
+function moreless(){const c=R(COUNT),a=rn(1,P.max-2),b=a+rn(1,2),more=Math.random()<.5,g=k=>`<div class="things box" style="--bz:${b>12?'13%':b>6?'18%':'28%'}">${Array.from({length:k},()=>im(c.img)).join('')}</div>`;
  const o=mix([{html:g(a),ok:!more},{html:g(b),ok:more}]);ask({t:more?'Где больше?':'Где меньше?',q:more?'Где больше?':'Где меньше?',opts:o,yes:[R(PRAISE)],next:moreless,back:count})}
 
 /* ---------- читаем ---------- */
@@ -565,7 +565,7 @@ function parent(y=0){BACK=home;stop();
  <h2>Голос</h2>${seg('voice',[['k','Ксения'],['device','Голос устройства'],['off','Без звука']])}
  <p>Темп речи</p>${seg('rate',[[0.85,'Медленнее'],[1,'Обычный'],[1.12,'Быстрее']])}<button data-a=test>Послушать</button>
  <h2>Игры</h2><p>Сколько картинок на выбор</p>${seg('opts',[[2,'2'],[3,'3'],[4,'4'],[6,'6']])}
- <p>Считаем до</p>${seg('max',[[3,'3'],[5,'5'],[10,'10']])}<p>Буквы</p>${seg('abc',[['start','Первые 10: А О У И М П Б Д К Н'],['all','Все 33']])}
+ <p>Считаем до</p>${seg('max',[[10,'10'],[20,'20']])}<p>Буквы</p>${seg('abc',[['start','Первые 10: А О У И М П Б Д К Н'],['all','Все 33']])}
  <p>Автопоказ карточек</p>${seg('auto',[[3,'3 с'],[4,'4 с'],[6,'6 с'],[8,'8 с']])}
  <h2>Время занятий</h2><p>Через это время зайка скажет «Пора отдохнуть», и продолжить можно будет только долгим нажатием.</p>${seg('limit',[[0,'Без ограничения'],[10,'10 минут'],[15,'15 минут'],[20,'20 минут'],[30,'30 минут']])}
  <h2>Фото семьи</h2><p>Нажмите на карточку и выберите фото: оно появится в теме «Семья» вместо рисунка.</p>
