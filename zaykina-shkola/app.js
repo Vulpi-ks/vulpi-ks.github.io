@@ -155,10 +155,11 @@ if(typeof document=='undefined'){W.ALL_PHRASES=allPhrases;W.ALL_EN=allEN;return}
 
 /* ---------- настройки и хранилище ---------- */
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
-const DEF={calm:0,lang:'ru',rate:1,opts:2,limit:0,abc:'start',max:10,voice:'k',auto:4,hide:[]};
+const DEF={calm:0,lang:'ru',rate:1,opts:2,limit:0,abc:'start',max:5,voice:'k',auto:4,hide:[]};
 let P={...DEF};try{P={...DEF,...JSON.parse(localStorage.getItem('mm-prefs')||'{}')}}catch{}
-LANG=P.lang||'ru';if(![5,10,20].includes(P.max))P.max=10;
+LANG=P.lang||'ru';if(![5,10,20].includes(P.max))P.max=5;
 const save=()=>{try{localStorage.setItem('mm-prefs',JSON.stringify(P))}catch{}};
+if(P.mx!==2){P.max=5;P.mx=2;save()}
 let PROFS=[{id:'p0',name:'Майя',ava:'51-02'}];try{PROFS=JSON.parse(localStorage.getItem('mm-profs'))||PROFS}catch{}
 let PROF=(()=>{try{return localStorage.getItem('mm-prof')||'p0'}catch{return'p0'}})();if(!PROFS.find(p=>p.id==PROF))PROF='p0';
 const KEY=k=>PROF=='p0'?'mm-'+k:`mm-${PROF}-${k}`;const ME=()=>PROFS.find(p=>p.id==PROF)||PROFS[0];
